@@ -219,8 +219,10 @@ export class GalaxyView extends ItemView {
     for (const grp of this.graphData.obsidianColorGroups.slice(0, 8)) {
       const chip = this.legendEl.createDiv({ cls: "galaxy-legend-chip" });
       const dot = chip.createSpan({ cls: "galaxy-legend-dot" });
-      dot.style.backgroundColor = grp.hex;
-      dot.style.boxShadow = `0 0 8px ${grp.hex}`;
+      dot.setCssStyles({
+        backgroundColor: grp.hex,
+        boxShadow: `0 0 8px ${grp.hex}`,
+      });
       chip.createSpan({ cls: "galaxy-legend-text", text: grp.query });
     }
     this.legendEl.addClass("is-visible");
@@ -307,11 +309,11 @@ export class GalaxyView extends ItemView {
       },
     });
     setIcon(layoutBtn, "orbit");
-    layoutBtn.addEventListener("click", async () => {
+    layoutBtn.addEventListener("click", () => {
       const next: LayoutMode =
         this.plugin.settings.layoutMode === "hybrid" ? "clusters" : "hybrid";
       this.plugin.settings.layoutMode = next;
-      await this.plugin.saveSettings();
+      void this.plugin.saveSettings();
     });
 
     // Spectral Theme Cycler
@@ -320,11 +322,11 @@ export class GalaxyView extends ItemView {
       attr: { "aria-label": "Cycle Spectral Palette", title: "Cycle Spectral Theme" },
     });
     setIcon(themeBtn, "palette");
-    themeBtn.addEventListener("click", async () => {
+    themeBtn.addEventListener("click", () => {
       const order: SpectralThemeId[] = ["deep-webb", "gargantua", "cosmic-emerald"];
       const idx = order.indexOf(this.plugin.settings.theme);
       this.plugin.settings.theme = order[(idx + 1) % order.length];
-      await this.plugin.saveSettings();
+      void this.plugin.saveSettings();
     });
 
     // Reset Camera
@@ -446,8 +448,10 @@ export class GalaxyView extends ItemView {
       const topLine = row.createDiv({ cls: "galaxy-search-item-head" });
       const dot = topLine.createSpan({ cls: "galaxy-legend-dot" });
       const hex = this.engine?.getResolvedNodeHex(node) ?? "#9ec5ff";
-      dot.style.backgroundColor = hex;
-      dot.style.boxShadow = `0 0 6px ${hex}`;
+      dot.setCssStyles({
+        backgroundColor: hex,
+        boxShadow: `0 0 6px ${hex}`,
+      });
       topLine.createSpan({ cls: "galaxy-search-item-title", text: node.name });
       row.createSpan({
         cls: "galaxy-search-item-meta",
@@ -476,8 +480,10 @@ export class GalaxyView extends ItemView {
     const titleWrap = header.createDiv({ cls: "galaxy-peek-title-wrap" });
     const dot = titleWrap.createSpan({ cls: "galaxy-peek-color-dot" });
     const hex = this.engine?.getResolvedNodeHex(node) ?? "#9ec5ff";
-    dot.style.backgroundColor = hex;
-    dot.style.boxShadow = `0 0 10px ${hex}`;
+    dot.setCssStyles({
+      backgroundColor: hex,
+      boxShadow: `0 0 10px ${hex}`,
+    });
 
     titleWrap.createEl("h3", { cls: "galaxy-peek-title", text: node.name });
 
@@ -593,16 +599,18 @@ export class GalaxyView extends ItemView {
       const el = this.labelPool[i];
       if (i < labels.length) {
         const item = labels[i];
-        el.style.display = "block";
-        el.style.transform = `translate3d(${item.x.toFixed(1)}px, ${(item.y - 16).toFixed(1)}px, 0) translate(-50%, -100%)`;
-        el.style.opacity = item.opacity.toFixed(2);
+        el.addClass("is-visible");
+        el.setCssStyles({
+          transform: `translate3d(${item.x.toFixed(1)}px, ${(item.y - 16).toFixed(1)}px, 0) translate(-50%, -100%)`,
+          opacity: item.opacity.toFixed(2),
+          borderColor: item.accentColor ? `${item.accentColor}77` : "",
+        });
         el.textContent = item.text;
-        el.style.borderColor = item.accentColor ? `${item.accentColor}77` : "";
         el.toggleClass("is-hub", item.isHub);
         el.toggleClass("is-focused", item.isFocused);
         el.toggleClass("is-neighbor", item.isNeighbor);
       } else {
-        el.style.display = "none";
+        el.removeClass("is-visible");
       }
     }
   }

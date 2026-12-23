@@ -364,8 +364,10 @@ export class ManualControlPanel {
       for (const grp of nativeOnly) {
         const row = nativeList.createDiv({ cls: "galaxy-color-row is-synced" });
         const dot = row.createSpan({ cls: "galaxy-legend-dot" });
-        dot.style.backgroundColor = grp.hex;
-        dot.style.boxShadow = `0 0 8px ${grp.hex}`;
+        dot.setCssStyles({
+          backgroundColor: grp.hex,
+          boxShadow: `0 0 8px ${grp.hex}`,
+        });
         row.createSpan({ cls: "galaxy-color-query", text: grp.query });
       }
     } else {

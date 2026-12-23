@@ -14,21 +14,21 @@ export default class GalaxyGraphPlugin extends Plugin {
       (leaf: WorkspaceLeaf) => new GalaxyView(leaf, this)
     );
 
-    this.addRibbonIcon("sparkles", "Open Armageddon Graph", () => {
+    this.addRibbonIcon("sparkles", "Open 3D graph", () => {
       void this.activateView();
     });
 
     this.addCommand({
-      id: "open-armageddon-graph",
-      name: "Open Armageddon Graph",
+      id: "open",
+      name: "Open 3D graph",
       callback: () => {
         void this.activateView();
       },
     });
 
     this.addCommand({
-      id: "focus-active-note-in-armageddon-graph",
-      name: "Warp to Active Note in Armageddon Graph",
+      id: "focus-active-note",
+      name: "Warp to active note",
       callback: async () => {
         const activeFile = this.app.workspace.getActiveFile();
         const view = await this.activateView();
@@ -39,8 +39,8 @@ export default class GalaxyGraphPlugin extends Plugin {
     });
 
     this.addCommand({
-      id: "sync-obsidian-graph-colors",
-      name: "Re-sync Obsidian Graph View Tag Colors",
+      id: "sync-tag-colors",
+      name: "Re-sync tag colors",
       callback: async () => {
         const leaves = this.app.workspace.getLeavesOfType(GALAXY_VIEW_TYPE);
         for (const leaf of leaves) {
@@ -66,12 +66,13 @@ export default class GalaxyGraphPlugin extends Plugin {
       await leaf.setViewState({ type: GALAXY_VIEW_TYPE, active: true });
     }
 
-    workspace.revealLeaf(leaf);
+    await workspace.revealLeaf(leaf);
     return leaf.view instanceof GalaxyView ? leaf.view : null;
   }
 
   async loadSettings(): Promise<void> {
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    const loaded = (await this.loadData()) as Partial<GalaxySettings> | null;
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, loaded ?? {});
   }
 
   async saveSettings(rebuildData = false): Promise<void> {

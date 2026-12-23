@@ -37,6 +37,7 @@
 }
 
 .galaxy-star-label {
+  display: none;
   position: absolute;
   top: 0;
   left: 0;
@@ -55,6 +56,10 @@
   text-overflow: ellipsis;
   will-change: transform, opacity;
   direction: auto;
+}
+
+.galaxy-star-label.is-visible {
+  display: block;
 }
 
 .galaxy-star-label.is-hub {

@@ -362,14 +362,14 @@ export class GalaxyEngine {
     if (this.introCoreMesh) {
       this.introCoreMesh.visible = true;
       const mat = this.introCoreMesh.material as THREE.ShaderMaterial;
-      mat.uniforms.uColorA.value.set(this.palette.coreColor);
-      mat.uniforms.uColorB.value.set(this.palette.edgeColor);
+      (mat.uniforms.uColorA.value as THREE.Color).set(this.palette.coreColor);
+      (mat.uniforms.uColorB.value as THREE.Color).set(this.palette.edgeColor);
     }
     if (this.introShockwaveMesh) {
       this.introShockwaveMesh.visible = true;
       const mat = this.introShockwaveMesh.material as THREE.ShaderMaterial;
-      mat.uniforms.uInnerColor.value.set(this.palette.coreColor);
-      mat.uniforms.uOuterColor.value.set(this.palette.edgeColor);
+      (mat.uniforms.uInnerColor.value as THREE.Color).set(this.palette.coreColor);
+      (mat.uniforms.uOuterColor.value as THREE.Color).set(this.palette.edgeColor);
     }
 
     // Collapse nodes & hide edges/nebulae for frame 0
@@ -1056,8 +1056,8 @@ export class GalaxyEngine {
     }
 
     if (this.edgeMaterial) {
-      this.edgeMaterial.uniforms.uEdgeColor.value.set(this.palette.edgeColor);
-      this.edgeMaterial.uniforms.uPulseColor.value.set(this.palette.pulseColor);
+      (this.edgeMaterial.uniforms.uEdgeColor.value as THREE.Color).set(this.palette.edgeColor);
+      (this.edgeMaterial.uniforms.uPulseColor.value as THREE.Color).set(this.palette.pulseColor);
       this.edgeMaterial.uniforms.uEdgeOpacity.value = newSettings.edgeOpacity;
       this.edgeMaterial.uniforms.uSynapseSpeed.value = newSettings.synapseSpeed;
     }
@@ -1133,7 +1133,7 @@ export class GalaxyEngine {
     for (const item of this.nebulaMeshes) {
       const mat = item.mesh.material as THREE.ShaderMaterial;
       if (item.isCore) {
-        mat.uniforms.uColor.value.set(this.palette.coreColor);
+        (mat.uniforms.uColor.value as THREE.Color).set(this.palette.coreColor);
       } else {
         const c = this.data.clusters[item.clusterIndex];
         if (c) {
@@ -1141,7 +1141,7 @@ export class GalaxyEngine {
             this.settings.colorBy === "obsidian-graph"
               ? c.nebulaColor
               : this.palette.nebulaPalette[item.clusterIndex % this.palette.nebulaPalette.length];
-          mat.uniforms.uColor.value.set(nebHex);
+          (mat.uniforms.uColor.value as THREE.Color).set(nebHex);
         }
       }
     }
@@ -1408,7 +1408,7 @@ export class GalaxyEngine {
     const idx = this.pickNearestStar(e.clientX, e.clientY);
     if (idx !== this.hoveredIndex) {
       this.hoveredIndex = idx;
-      this.renderer.domElement.style.cursor = idx !== -1 ? "pointer" : "grab";
+      this.renderer.domElement.setCssStyles({ cursor: idx !== -1 ? "pointer" : "grab" });
       this.updateFocusAttributes();
       this.callbacks.onNodeHover(idx !== -1 && this.data ? this.data.nodes[idx] : null);
     }
@@ -1456,7 +1456,7 @@ export class GalaxyEngine {
       this.clock.getDelta();
       this.startLoop();
     } else if (!shouldRun && this.animFrameId !== null) {
-      cancelAnimationFrame(this.animFrameId);
+      window.cancelAnimationFrame(this.animFrameId);
       this.animFrameId = null;
     }
   }
@@ -1482,7 +1482,7 @@ export class GalaxyEngine {
         this.animFrameId = null;
         return;
       }
-      this.animFrameId = requestAnimationFrame(tick);
+      this.animFrameId = window.requestAnimationFrame(tick);
 
       const dt = Math.min(0.05, this.clock.getDelta());
       this.elapsed += dt;
@@ -1579,13 +1579,13 @@ export class GalaxyEngine {
       }
     };
 
-    this.animFrameId = requestAnimationFrame(tick);
+    this.animFrameId = window.requestAnimationFrame(tick);
   }
 
   public dispose(): void {
     this.isDisposed = true;
     if (this.animFrameId !== null) {
-      cancelAnimationFrame(this.animFrameId);
+      window.cancelAnimationFrame(this.animFrameId);
       this.animFrameId = null;
     }
 
