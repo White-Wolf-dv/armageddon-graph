@@ -139,16 +139,18 @@ export class GalaxySettingTab extends PluginSettingTab {
   }
 
   display(): void {
+    this.renderSettings();
+  }
+
+  private renderSettings(): void {
     const { containerEl } = this;
     containerEl.empty();
-
-    containerEl.createEl("h2", { text: "Armageddon Graph — Settings" });
     containerEl.createEl("p", {
       text: "Tip: You can also adjust all visual, physics, and manual color settings live inside the Armageddon Graph view by clicking the Sliders button (or pressing S).",
       cls: "setting-item-description",
     });
 
-    containerEl.createEl("h3", { text: "Display & Visuals" });
+    new Setting(containerEl).setName("Display & Visuals").setHeading();
 
     new Setting(containerEl)
       .setName("Visual Style")
@@ -170,7 +172,6 @@ export class GalaxySettingTab extends PluginSettingTab {
         slider
           .setLimits(0.2, 2.8, 0.1)
           .setValue(this.plugin.settings.synapseSpeed)
-          .setDynamicTooltip()
           .onChange(async (value) => {
             this.plugin.settings.synapseSpeed = value;
             await this.plugin.saveSettings();
@@ -226,7 +227,6 @@ export class GalaxySettingTab extends PluginSettingTab {
         slider
           .setLimits(0.0, 2.4, 0.05)
           .setValue(this.plugin.settings.bloomStrength)
-          .setDynamicTooltip()
           .onChange(async (value) => {
             this.plugin.settings.bloomStrength = value;
             await this.plugin.saveSettings();
@@ -239,7 +239,6 @@ export class GalaxySettingTab extends PluginSettingTab {
         slider
           .setLimits(0.4, 2.4, 0.05)
           .setValue(this.plugin.settings.starSizeScale)
-          .setDynamicTooltip()
           .onChange(async (value) => {
             this.plugin.settings.starSizeScale = value;
             await this.plugin.saveSettings();
@@ -252,7 +251,6 @@ export class GalaxySettingTab extends PluginSettingTab {
         slider
           .setLimits(0.0, 0.75, 0.02)
           .setValue(this.plugin.settings.edgeOpacity)
-          .setDynamicTooltip()
           .onChange(async (value) => {
             this.plugin.settings.edgeOpacity = value;
             await this.plugin.saveSettings();
@@ -265,7 +263,6 @@ export class GalaxySettingTab extends PluginSettingTab {
         slider
           .setLimits(0.0, 0.4, 0.01)
           .setValue(this.plugin.settings.nebulaOpacity)
-          .setDynamicTooltip()
           .onChange(async (value) => {
             this.plugin.settings.nebulaOpacity = value;
             await this.plugin.saveSettings();
@@ -318,7 +315,7 @@ export class GalaxySettingTab extends PluginSettingTab {
         })
       );
 
-    containerEl.createEl("h3", { text: "Physics & Forces" });
+    new Setting(containerEl).setName("Physics & Forces").setHeading();
 
     new Setting(containerEl)
       .setName("Galaxy Topology")
@@ -338,7 +335,6 @@ export class GalaxySettingTab extends PluginSettingTab {
         slider
           .setLimits(0.0, 0.95, 0.05)
           .setValue(this.plugin.settings.diskFlattening)
-          .setDynamicTooltip()
           .onChange(async (value) => {
             this.plugin.settings.diskFlattening = value;
             await this.plugin.saveSettings();
@@ -351,7 +347,6 @@ export class GalaxySettingTab extends PluginSettingTab {
         slider
           .setLimits(20, 220, 5)
           .setValue(this.plugin.settings.repulsionStrength)
-          .setDynamicTooltip()
           .onChange(async (value) => {
             this.plugin.settings.repulsionStrength = value;
             await this.plugin.saveSettings();
@@ -364,7 +359,6 @@ export class GalaxySettingTab extends PluginSettingTab {
         slider
           .setLimits(12, 110, 2)
           .setValue(this.plugin.settings.linkDistance)
-          .setDynamicTooltip()
           .onChange(async (value) => {
             this.plugin.settings.linkDistance = value;
             await this.plugin.saveSettings();
@@ -377,7 +371,6 @@ export class GalaxySettingTab extends PluginSettingTab {
         slider
           .setLimits(0.05, 0.8, 0.02)
           .setValue(this.plugin.settings.linkStrength)
-          .setDynamicTooltip()
           .onChange(async (value) => {
             this.plugin.settings.linkStrength = value;
             await this.plugin.saveSettings();
@@ -390,7 +383,6 @@ export class GalaxySettingTab extends PluginSettingTab {
         slider
           .setLimits(0.02, 0.45, 0.02)
           .setValue(this.plugin.settings.centerGravity)
-          .setDynamicTooltip()
           .onChange(async (value) => {
             this.plugin.settings.centerGravity = value;
             await this.plugin.saveSettings();
@@ -403,7 +395,6 @@ export class GalaxySettingTab extends PluginSettingTab {
         slider
           .setLimits(0, 0.6, 0.02)
           .setValue(this.plugin.settings.idleOrbitSpeed)
-          .setDynamicTooltip()
           .onChange(async (value) => {
             this.plugin.settings.idleOrbitSpeed = value;
             await this.plugin.saveSettings();
@@ -416,11 +407,11 @@ export class GalaxySettingTab extends PluginSettingTab {
       .addButton((btn) =>
         btn
           .setButtonText("Reset to Defaults")
-          .setWarning()
+          .setClass("mod-warning")
           .onClick(async () => {
             this.plugin.settings = createDefaultSettings();
             await this.plugin.saveSettings(true);
-            this.display();
+            this.renderSettings();
           })
       );
   }
