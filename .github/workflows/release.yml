@@ -1,6 +1,12 @@
 name: Release Obsidian Plugin
 
 on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (leave empty to read from manifest.json)"
+        required: false
+        type: string
   push:
     tags:
       - "*"
@@ -26,11 +32,23 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
+      - name: Determine release version
+        id: version
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then
+            TAG="${{ github.event.inputs.version }}"
+          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            TAG="${{ github.ref_name }}"
+          else
+            TAG=$(node -p "require('./manifest.json').version")
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: Release ${{ github.ref_name }}
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: Armageddon Graph ${{ steps.version.outputs.tag }}
           draft: false
           prerelease: false
           files: |
