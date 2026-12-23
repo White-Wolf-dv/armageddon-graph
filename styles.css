@@ -1,0 +1,760 @@
+.galaxy-view-content {
+  padding: 0 !important;
+  overflow: hidden !important;
+  position: relative;
+  background: #02040b;
+}
+
+.galaxy-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+  font-family: var(--font-interface);
+}
+
+.galaxy-canvas-host {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.galaxy-canvas-host canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Projected Crisp LOD Labels (supports RTL / Persian seamlessly) */
+.galaxy-label-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 4;
+}
+
+.galaxy-star-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  color: rgba(235, 244, 255, 0.92);
+  background: rgba(6, 10, 24, 0.62);
+  border: 1px solid rgba(160, 200, 255, 0.18);
+  backdrop-filter: blur(6px);
+  white-space: nowrap;
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  will-change: transform, opacity;
+  direction: auto;
+}
+
+.galaxy-star-label.is-hub {
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff8ec;
+  text-shadow: 0 0 10px rgba(255, 210, 140, 0.35);
+}
+
+.galaxy-star-label.is-focused {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  background: rgba(18, 30, 64, 0.88);
+  border-color: rgba(160, 215, 255, 0.7) !important;
+  box-shadow: 0 0 18px rgba(100, 175, 255, 0.4);
+  z-index: 6;
+}
+
+.galaxy-star-label.is-neighbor {
+  color: #dff0ff;
+}
+
+/* Glassmorphism HUD */
+.galaxy-hud-wrapper {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  transition: opacity 0.35s ease;
+}
+
+.galaxy-root.is-intro-playing .galaxy-hud-wrapper,
+.galaxy-root.is-cinema-mode .galaxy-hud-wrapper {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.galaxy-glass {
+  background: rgba(9, 14, 30, 0.56);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  border: 1px solid rgba(175, 205, 255, 0.16);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.42);
+  color: #e8f0ff;
+  pointer-events: auto;
+}
+
+.galaxy-hud-top-left {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 268px;
+}
+
+.galaxy-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 12px;
+}
+
+.galaxy-search-icon {
+  display: flex;
+  opacity: 0.7;
+  color: #9ec5ff;
+}
+
+.galaxy-search-input {
+  width: 100%;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #f0f6ff !important;
+  font-size: 13px;
+  padding: 2px 0;
+  direction: auto;
+}
+
+.galaxy-search-input::placeholder {
+  color: rgba(190, 210, 245, 0.5);
+}
+
+.galaxy-search-results {
+  display: none;
+  flex-direction: column;
+  border-radius: 12px;
+  overflow: hidden;
+  padding: 4px;
+}
+
+.galaxy-search-results.is-open {
+  display: flex;
+}
+
+.galaxy-search-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.galaxy-search-item:hover {
+  background: rgba(120, 175, 255, 0.18);
+}
+
+.galaxy-search-item-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.galaxy-search-item-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #ffffff;
+  direction: auto;
+}
+
+.galaxy-search-item-meta {
+  font-size: 10.5px;
+  color: rgba(185, 208, 245, 0.65);
+}
+
+.galaxy-stats-badge {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  color: rgba(205, 224, 255, 0.82);
+}
+
+/* Synced Obsidian Graph View Tag Color Legend */
+.galaxy-legend {
+  display: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 12px;
+}
+
+.galaxy-legend.is-visible {
+  display: flex;
+}
+
+.galaxy-legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(180, 210, 255, 0.12);
+  font-size: 11px;
+  color: #e4f0ff;
+}
+
+.galaxy-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.galaxy-legend-text {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: auto;
+}
+
+.galaxy-hud-top-right {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 12px;
+}
+
+.galaxy-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(225, 238, 255, 0.85);
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.galaxy-icon-btn:hover {
+  background: rgba(140, 190, 255, 0.18);
+  border-color: rgba(160, 210, 255, 0.25);
+  color: #ffffff;
+}
+
+.galaxy-cinema-restore {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 12;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.galaxy-root.is-cinema-mode .galaxy-cinema-restore {
+  display: flex;
+}
+
+/* Bottom Time-Lapse Dock */
+.galaxy-hud-bottom {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  min-width: 320px;
+  max-width: calc(100% - 32px);
+}
+
+.galaxy-timeline-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(185, 212, 255, 0.78);
+  white-space: nowrap;
+}
+
+.galaxy-timeline-slider {
+  flex: 1;
+  accent-color: #7eb6ff;
+  cursor: pointer;
+}
+
+.galaxy-timeline-date {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: #e6f0ff;
+  min-width: 64px;
+  text-align: right;
+}
+
+/* Quick Peek Card */
+.galaxy-peek-card {
+  position: absolute;
+  right: 14px;
+  top: 64px;
+  width: 290px;
+  max-height: calc(100% - 140px);
+  overflow-y: auto;
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  opacity: 0;
+  transform: translateX(18px);
+  pointer-events: none;
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+
+.galaxy-peek-card.is-visible {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+.galaxy-peek-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.galaxy-peek-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.galaxy-peek-color-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.galaxy-peek-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.35;
+  direction: auto;
+}
+
+.galaxy-peek-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.galaxy-pill {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(120, 175, 255, 0.14);
+  border: 1px solid rgba(145, 195, 255, 0.22);
+  color: #cfe4ff;
+}
+
+.galaxy-peek-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.galaxy-tag {
+  font-size: 11px;
+  color: #a9d1ff;
+  opacity: 0.85;
+}
+
+.galaxy-peek-excerpt {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: rgba(226, 236, 255, 0.84);
+  direction: auto;
+  white-space: pre-wrap;
+}
+
+.galaxy-peek-connections {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(165, 200, 255, 0.12);
+}
+
+.galaxy-peek-subhead {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(170, 200, 245, 0.65);
+}
+
+.galaxy-neighbor-btn {
+  text-align: left;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(150, 195, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #dceaff;
+  font-size: 12px;
+  cursor: pointer;
+  direction: auto;
+  transition: background 0.15s ease;
+}
+
+.galaxy-neighbor-btn:hover {
+  background: rgba(130, 185, 255, 0.18);
+}
+
+.galaxy-peek-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.galaxy-primary-btn,
+.galaxy-secondary-btn {
+  flex: 1;
+  padding: 7px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.16s ease;
+}
+
+.galaxy-primary-btn {
+  background: linear-gradient(135deg, #4b86ff, #7c5cff);
+  border: none;
+  color: #ffffff;
+}
+
+.galaxy-primary-btn:hover {
+  filter: brightness(1.1);
+}
+
+.galaxy-secondary-btn {
+  background: rgba(160, 200, 255, 0.12);
+  border: 1px solid rgba(160, 200, 255, 0.24);
+  color: #e4f0ff;
+}
+
+.galaxy-secondary-btn:hover {
+  background: rgba(160, 200, 255, 0.22);
+}
+
+
+/* Live Manual Controls Panel */
+.galaxy-control-panel {
+  position: absolute;
+  right: 14px;
+  top: 62px;
+  width: 300px;
+  max-height: calc(100% - 138px);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateX(18px);
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  z-index: 14;
+}
+
+.galaxy-control-panel.is-open {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+.galaxy-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px 8px;
+}
+
+.galaxy-panel-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.02em;
+}
+
+.galaxy-panel-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 12px 10px;
+  border-bottom: 1px solid rgba(170, 205, 255, 0.12);
+}
+
+.galaxy-panel-tab {
+  flex: 1;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.03);
+  color: rgba(210, 228, 255, 0.72);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.galaxy-panel-tab:hover {
+  background: rgba(130, 185, 255, 0.14);
+  color: #ffffff;
+}
+
+.galaxy-panel-tab.is-active {
+  background: rgba(92, 148, 255, 0.28);
+  border-color: rgba(145, 198, 255, 0.45);
+  color: #ffffff;
+}
+
+.galaxy-panel-body {
+  padding: 12px 14px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.galaxy-panel-footer {
+  padding: 10px 14px 12px;
+  border-top: 1px solid rgba(170, 205, 255, 0.12);
+  display: flex;
+  gap: 8px;
+}
+
+.galaxy-ctrl-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.galaxy-ctrl-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.galaxy-ctrl-label {
+  font-size: 12px;
+  color: rgba(226, 238, 255, 0.88);
+}
+
+.galaxy-ctrl-val {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #9ec5ff;
+}
+
+.galaxy-ctrl-slider {
+  width: 100%;
+  accent-color: #6ca6ff;
+  cursor: pointer;
+}
+
+.galaxy-ctrl-select {
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(14, 22, 46, 0.85);
+  border: 1px solid rgba(155, 195, 255, 0.22);
+  color: #edf4ff;
+  font-size: 12px;
+}
+
+.galaxy-ctrl-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 0;
+}
+
+.galaxy-switch {
+  position: relative;
+  display: inline-block;
+  width: 34px;
+  height: 19px;
+}
+
+.galaxy-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.galaxy-switch-slider {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: rgba(160, 195, 245, 0.22);
+  border: 1px solid rgba(160, 195, 245, 0.24);
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+
+.galaxy-switch-slider::before {
+  content: "";
+  position: absolute;
+  height: 13px;
+  width: 13px;
+  left: 2px;
+  top: 2px;
+  border-radius: 50%;
+  background: #eaf2ff;
+  transition: transform 0.18s ease;
+}
+
+.galaxy-switch input:checked + .galaxy-switch-slider {
+  background: #4b86ff;
+  border-color: #7eb2ff;
+}
+
+.galaxy-switch input:checked + .galaxy-switch-slider::before {
+  transform: translateX(15px);
+}
+
+.galaxy-panel-action-row {
+  margin-top: 4px;
+  display: flex;
+}
+
+.galaxy-panel-note {
+  font-size: 11px;
+  line-height: 1.5;
+  color: rgba(190, 212, 245, 0.72);
+}
+
+.galaxy-panel-subhead-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.galaxy-panel-subhead {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(175, 205, 250, 0.68);
+}
+
+.galaxy-mini-btn {
+  padding: 2px 8px;
+  font-size: 11px;
+  border-radius: 6px;
+  border: 1px solid rgba(150, 195, 255, 0.24);
+  background: rgba(140, 190, 255, 0.12);
+  color: #dcecff;
+  cursor: pointer;
+}
+
+.galaxy-mini-btn:hover {
+  background: rgba(140, 190, 255, 0.24);
+}
+
+.galaxy-color-add-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.galaxy-color-picker {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.galaxy-panel-input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(12, 18, 38, 0.78) !important;
+  border: 1px solid rgba(155, 195, 255, 0.22) !important;
+  color: #f0f6ff !important;
+  font-size: 12px;
+  direction: auto;
+}
+
+.galaxy-color-add-btn {
+  flex: 0 0 30px !important;
+  padding: 5px 0 !important;
+}
+
+.galaxy-color-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.galaxy-color-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(165, 200, 255, 0.12);
+}
+
+.galaxy-color-query {
+  flex: 1;
+  font-size: 12px;
+  color: #eaf2ff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: auto;
+}
+
+.galaxy-color-del {
+  width: 24px;
+  height: 24px;
+}

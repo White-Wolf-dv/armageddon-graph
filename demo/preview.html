@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Armageddon Graph v1.0.0 — Interactive 3D Preview</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #02040b;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      color: #eaf2ff;
+      user-select: none;
+    }
+    #canvas-host { position: fixed; inset: 0; }
+    #label-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 4; }
+    .star-label {
+      position: absolute; top: 0; left: 0;
+      padding: 2px 9px; border-radius: 999px;
+      font-size: 11.5px; color: rgba(235, 244, 255, 0.92);
+      background: rgba(6, 10, 24, 0.64);
+      border: 1px solid rgba(160, 200, 255, 0.22);
+      backdrop-filter: blur(6px);
+      white-space: nowrap; direction: auto;
+      will-change: transform, opacity;
+    }
+    .star-label.hub {
+      font-size: 12.5px; font-weight: 700; color: #fff8ec;
+    }
+    .star-label.focused {
+      font-size: 13.5px; font-weight: 700; color: #fff;
+      background: rgba(18, 30, 64, 0.9);
+      border-color: rgba(160, 215, 255, 0.78) !important;
+      box-shadow: 0 0 20px rgba(100, 175, 255, 0.45);
+      z-index: 6;
+    }
+    .glass {
+      background: rgba(9, 14, 30, 0.58);
+      backdrop-filter: blur(14px) saturate(135%);
+      border: 1px solid rgba(175, 205, 255, 0.17);
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
+    }
+    #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; transition: opacity .35s ease; }
+    body.cinema #hud, body.intro #hud { opacity: 0; pointer-events: none; }
+    .top-right {
+      position: absolute; top: 16px; right: 16px;
+      display: flex; flex-direction: column; gap: 8px; width: 280px;
+      pointer-events: auto;
+    }
+    .search-box {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 12px; border-radius: 12px;
+    }
+    .search-box input {
+      width: 100%; background: transparent; border: none; outline: none;
+      color: #fff; font-size: 13px; direction: auto;
+    }
+    .search-box input::placeholder { color: rgba(190, 212, 245, 0.55); }
+    .search-results {
+      display: none; flex-direction: column; border-radius: 12px; padding: 4px;
+    }
+    .search-results.open { display: flex; }
+    .search-item {
+      padding: 7px 10px; border-radius: 8px; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 12.5px;
+    }
+    .search-item:hover { background: rgba(120, 175, 255, 0.2); }
+    .search-item small { color: rgba(185, 210, 245, 0.65); font-size: 11px; }
+    .tag-groups {
+      padding: 10px 12px; border-radius: 12px;
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .tag-groups-title {
+      font-size: 11px; color: rgba(185, 210, 245, 0.72);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .tag-chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 8px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(180, 210, 255, 0.14);
+      font-size: 11.5px; cursor: pointer;
+    }
+    .tag-chip input[type="color"] {
+      width: 14px; height: 14px; border: none; padding: 0; background: none; cursor: pointer;
+      border-radius: 50%; overflow: hidden;
+    }
+    .top-left {
+      position: absolute; top: 16px; left: 16px;
+      display: flex; gap: 6px; padding: 6px; border-radius: 12px;
+      pointer-events: auto;
+    }
+    .btn {
+      padding: 6px 11px; border-radius: 8px; border: 1px solid rgba(160, 200, 255, 0.16);
+      background: rgba(255, 255, 255, 0.04); color: #e4f0ff;
+      font-size: 12px; cursor: pointer; transition: background .15s ease;
+    }
+    .btn:hover { background: rgba(130, 185, 255, 0.22); }
+    .btn.active { background: rgba(90, 150, 255, 0.32); border-color: rgba(155, 205, 255, 0.5); }
+    .bottom-dock {
+      position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 12px;
+      padding: 8px 16px; border-radius: 999px; min-width: 340px;
+      pointer-events: auto; direction: ltr;
+    }
+    .bottom-dock input[type="range"] { flex: 1; accent-color: #7eb6ff; cursor: pointer; }
+    .peek {
+      position: absolute; left: 16px; top: 68px; width: 295px;
+      padding: 16px; border-radius: 16px; display: flex; flex-direction: column; gap: 10px;
+      opacity: 0; transform: translateX(-18px); pointer-events: none;
+      transition: opacity .25s ease, transform .25s ease;
+    }
+    .peek.visible { opacity: 1; transform: translateX(0); pointer-events: auto; }
+    .peek-head { display: flex; align-items: center; gap: 8px; }
+    .dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+    .peek h3 { font-size: 15.5px; color: #fff; }
+    .pill {
+      display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px;
+      background: rgba(120, 175, 255, 0.16); border: 1px solid rgba(150, 200, 255, 0.25);
+      margin-left: 6px;
+    }
+    .peek p { font-size: 12.5px; line-height: 1.7; color: rgba(225, 236, 255, 0.84); }
+    #restore-hud {
+      position: fixed; top: 16px; left: 16px; z-index: 15; display: none;
+      padding: 8px 12px; border-radius: 10px; color: #fff; cursor: pointer;
+    }
+    body.cinema #restore-hud { display: block; }
+
+    .drawer {
+      position: fixed; left: 16px; top: 68px; width: 292px;
+      max-height: calc(100% - 140px); border-radius: 16px;
+      display: flex; flex-direction: column; overflow: hidden;
+      opacity: 0; transform: translateX(-18px); pointer-events: none;
+      transition: opacity .22s ease, transform .22s ease; z-index: 14;
+    }
+    .drawer.open { opacity: 1; transform: translateX(0); pointer-events: auto; }
+    .drawer-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px 8px; border-bottom: 1px solid rgba(170,205,255,.12); }
+    .drawer-body { padding: 12px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 11px; }
+    .ctrl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+    .ctrl-top { display: flex; justify-content: space-between; color: rgba(226,238,255,.9); }
+    .ctrl-top span:last-child { color: #9ec5ff; font-variant-numeric: tabular-nums; }
+    .ctrl input[type="range"] { width: 100%; accent-color: #6ca6ff; cursor: pointer; }
+    .ctrl-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+    .drawer-foot { padding: 10px 14px; border-top: 1px solid rgba(170,205,255,.12); }
+
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-host"></div>
+  <div id="label-layer"></div>
+
+  <div id="hud">
+    <div class="top-right">
+      <div class="glass search-box">
+        <span>●</span>
+        <input id="search-input" type="text" placeholder="پرواز به ستاره... (Ctrl+K)" />
+      </div>
+      <div id="search-results" class="glass search-results"></div>
+      <div class="glass tag-groups">
+        <div class="tag-groups-title">
+          <span>رنگ تگ‌های گراف ابسیدین (زنده)</span>
+          <small style="opacity:.7">کلیک برای تغییر رنگ</small>
+        </div>
+        <div id="tag-chip-list" class="tag-chip-list"></div>
+      </div>
+    </div>
+
+    <div class="top-left glass">
+      <button id="btn-style" class="btn active">✦ استایل: کهکشانی (V)</button>
+      <button id="btn-manual" class="btn">⚙ تنظیمات دستی (S)</button>
+      <button id="btn-layout" class="btn active">حالت: هیبریدی</button>
+      <button id="btn-bigbang-intro" class="btn">💥 بیگ‌بنگ مجدد</button>
+      <button id="btn-reset" class="btn">بازنشانی دوربین</button>
+      <button id="btn-cinema" class="btn">حالت سینما (H)</button>
+    </div>
+
+    <div id="peek-card" class="glass peek"></div>
+    <div id="manual-drawer" class="glass drawer">
+      <div class="drawer-head">
+        <strong style="font-size:13px;">تنظیمات دستی زنده</strong>
+        <button id="btn-close-drawer" class="btn" style="padding:2px 8px;">✕</button>
+      </div>
+      <div class="drawer-body">
+        <div class="ctrl"><div class="ctrl-top"><span>اندازه کره‌ها</span><span id="v-size">1.00×</span></div><input id="c-size" type="range" min="0.4" max="2.4" step="0.05" value="1.0" /></div>
+        <div class="ctrl"><div class="ctrl-top"><span>شدت درخشش (Bloom)</span><span id="v-bloom">1.15</span></div><input id="c-bloom" type="range" min="0" max="2.4" step="0.05" value="1.15" /></div>
+        <div class="ctrl"><div class="ctrl-top"><span>شفافیت خطوط اتصال</span><span id="v-edge">0.14</span></div><input id="c-edge" type="range" min="0" max="0.75" step="0.02" value="0.14" /></div>
+        <div class="ctrl"><div class="ctrl-top"><span>شفافیت سحابی‌ها</span><span id="v-neb">0.14</span></div><input id="c-neb" type="range" min="0" max="0.4" step="0.01" value="0.14" /></div>
+        <div class="ctrl"><div class="ctrl-top"><span>فشرده‌سازی دیسک</span><span id="v-flat">0.72</span></div><input id="c-flat" type="range" min="0" max="0.95" step="0.05" value="0.72" /></div>
+        <div class="ctrl"><div class="ctrl-top"><span>گستردگی کهکشان</span><span id="v-spread">1.00×</span></div><input id="c-spread" type="range" min="0.6" max="1.8" step="0.05" value="1.0" /></div>
+        <div class="ctrl"><div class="ctrl-top"><span>سرعت پالس عصبی</span><span id="v-syn">1.00×</span></div><input id="c-syn" type="range" min="0.2" max="2.8" step="0.1" value="1.0" /></div>
+        <div class="ctrl"><div class="ctrl-top"><span>سرعت چرخش خودکار</span><span id="v-orbit">0.05</span></div><input id="c-orbit" type="range" min="0" max="0.3" step="0.01" value="0.05" /></div>
+        <label class="ctrl-row"><span>هاله نوری اطراف کره‌ها</span><input id="c-halo" type="checkbox" checked /></label>
+        <label class="ctrl-row"><span>نمایش سحابی‌ها</span><input id="c-show-neb" type="checkbox" checked /></label>
+        <label class="ctrl-row"><span>نمایش لیبل‌ها</span><input id="c-show-lbl" type="checkbox" checked /></label>
+      </div>
+      <div class="drawer-foot">
+        <button id="btn-reset-manual" class="btn" style="width:100%;">بازگشت به پیش‌فرض</button>
+      </div>
+    </div>
+
+
+    <div class="bottom-dock glass">
+      <button id="btn-play" class="btn">▶ Big Bang</button>
+      <input id="timeline" type="range" min="0" max="1" step="0.002" value="1" />
+      <span id="epoch-label" style="font-size:12px; min-width:58px; text-align:right;">Present</span>
+    </div>
+  </div>
+
+  <button id="restore-hud" class="glass">نمایش HUD (H)</button>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+    import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+    import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+    import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+    import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+    // Simulated Obsidian Graph View Color Groups (just like .obsidian/graph.json)
+    const OBSIDIAN_COLOR_GROUPS = [
+      { tag: "#ai", name: "هوش مصنوعی", color: "#4da3ff", hubs: ["هسته دانش AI", "مهندسی شیدرها", "مدل‌های زبانی"] },
+      { tag: "#windows", name: "پروژه‌های ویندوز", color: "#a855f7", hubs: ["HadIsland Core", "موتور WebGL", "طراحی UI شیشه‌ای"] },
+      { tag: "#philosophy", name: "تفکر سیستمی", color: "#f59e0b", hubs: ["تفکر سیستمی", "مدل‌های ذهنی", "زتل‌کستن"] },
+      { tag: "#space", name: "فیزیک و فضا", color: "#22d3ee", hubs: ["کیهان‌شناسی", "نسبیت عام", "تلسکوپ جیمز وب"] },
+      { tag: "#design", name: "طراحی محصول", color: "#f43f5e", hubs: ["تجربه کاربری سینمایی", "تایپوگرافی و رنگ"] },
+      { tag: "#books", name: "کتابخانه", color: "#10b981", hubs: ["نقشه کتاب‌ها (MOC)", "یادداشت‌های روزانه"] }
+    ];
+
+    const nodes = [];
+    const links = [];
+    const adjacency = new Map();
+
+    const addNode = (name, groupIndex, importance, isOrphan, excerpt) => {
+      const idx = nodes.length;
+      const grp = OBSIDIAN_COLOR_GROUPS[groupIndex];
+      const phase = Math.random();
+      const birthTime = Math.pow(Math.random(), 1.15);
+      const node = {
+        index: idx, name, groupIndex,
+        tag: isOrphan ? null : grp.tag,
+        group: isOrphan ? "بدون تگ (هاله بیرونی)" : grp.tag,
+        importance, isOrphan, phase, birthTime, excerpt,
+        radius: isOrphan ? 1.6 : 2.0 + Math.pow(importance, 1.35) * 5.2,
+        x: 0, y: 0, z: 0, hx: 0, hy: 0, hz: 0, cx: 0, cy: 0, cz: 0
+      };
+      nodes.push(node);
+      adjacency.set(idx, new Set());
+      return idx;
+    };
+
+    const addLink = (a, b) => {
+      if (a === b || adjacency.get(a).has(b)) return;
+      adjacency.get(a).add(b); adjacency.get(b).add(a);
+      links.push({ source: a, target: b, birthTime: Math.max(nodes[a].birthTime, nodes[b].birthTime), seed: Math.random() });
+    };
+
+    const hubIndices = [];
+    OBSIDIAN_COLOR_GROUPS.forEach((c, ci) => {
+      const cHubs = [];
+      c.hubs.forEach((title, hi) => {
+        const idx = addNode(title, ci, 0.72 + (hi === 0 ? 0.28 : Math.random() * 0.16), false,
+          `یادداشت مرجع با تگ ${c.tag} — همرنگ تنظیمات گراف داخلی ابسیدین شما.`);
+        cHubs.push(idx); hubIndices.push(idx);
+      });
+      for (let i = 1; i < cHubs.length; i++) addLink(cHubs[0], cHubs[i]);
+
+      for (let k = 0; k < 42; k++) {
+        const imp = Math.pow(Math.random(), 2.6) * 0.55;
+        const idx = addNode(`${c.hubs[k % c.hubs.length]} — ${k + 1}`, ci, imp, false,
+          `یادداشت دارای تگ ${c.tag} متصل به خوشه «${c.name}».`);
+        addLink(idx, cHubs[k % cHubs.length]);
+        if (Math.random() < 0.35 && idx > 3) addLink(idx, idx - 1 - Math.floor(Math.random() * 2));
+      }
+    });
+
+    for (let i = 0; i < hubIndices.length; i++) {
+      addLink(hubIndices[i], hubIndices[(i + 1) % hubIndices.length]);
+      if (i % 2 === 0) addLink(hubIndices[i], hubIndices[(i + 4) % hubIndices.length]);
+    }
+    for (let i = 0; i < 36; i++) {
+      addNode(`یادداشت آزاد #${i + 1}`, i % OBSIDIAN_COLOR_GROUPS.length, 0.05, true,
+        "یادداشت بدون تگ و بدون لینک در هاله بیرونی.");
+    }
+
+    const scale = 290;
+    const clusterCenters = OBSIDIAN_COLOR_GROUPS.map((c, i) => {
+      const a = (i / OBSIDIAN_COLOR_GROUPS.length) * Math.PI * 2;
+      return { x: Math.cos(a) * 165, y: Math.sin(i * 1.9) * 18, z: Math.sin(a) * 165, angle: a };
+    });
+
+    nodes.forEach((n) => {
+      const cc = clusterCenters[n.groupIndex];
+      if (n.isOrphan) {
+        const r = scale * (1.28 + n.phase * 0.34);
+        const th = n.phase * Math.PI * 2 * 9.1;
+        n.hx = Math.cos(th) * r; n.hy = (Math.sin(n.phase * 39) * 0.5) * 85; n.hz = Math.sin(th) * r;
+        n.cx = n.hx * 0.9; n.cy = (Math.cos(n.phase * 27) * 0.5) * 260; n.cz = n.hz * 0.9;
+      } else {
+        const rad = Math.pow(1.0 - n.importance * 0.86, 1.3) * scale * (0.28 + n.phase * 0.72);
+        const spiral = (rad / scale) * 1.25;
+        const spread = cc.angle + (n.phase - 0.5) * 1.05 + spiral;
+        const bulge = 18 + Math.exp(-(rad * rad) / 9000) * 44;
+        n.hx = Math.cos(spread) * rad; n.hy = (Math.sin(n.phase * 81.3) * 0.5) * bulge; n.hz = Math.sin(spread) * rad;
+
+        const cr = (1.0 - n.importance * 0.7) * 95 * (0.3 + n.phase * 0.7);
+        const phi = Math.acos(2 * ((n.phase * 7.3) % 1) - 1);
+        const th = n.phase * 43.1;
+        n.cx = Math.cos(cc.angle) * 200 + cr * Math.sin(phi) * Math.cos(th);
+        n.cy = Math.sin(n.groupIndex * 2.4) * 130 + cr * Math.cos(phi);
+        n.cz = Math.sin(cc.angle) * 200 + cr * Math.sin(phi) * Math.sin(th);
+      }
+      n.x = n.hx; n.y = n.hy; n.z = n.hz;
+    });
+
+    // Three.js Setup
+    const host = document.getElementById("canvas-host");
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#02040b");
+    let layoutMode = "hybrid";
+
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 1, 6500);
+    camera.position.set(0, 220, 470);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    host.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true; controls.dampingFactor = 0.055;
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.15, 0.52, 0.24);
+    composer.addPass(bloomPass);
+
+    const postFXPass = new ShaderPass({
+      uniforms: { tDiffuse: { value: null }, uVignette: { value: 0.34 }, uWarp: { value: 0.0 } },
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+      fragmentShader: `
+        uniform sampler2D tDiffuse; uniform float uVignette; uniform float uWarp; varying vec2 vUv;
+        void main(){
+          vec2 c = vUv - 0.5; float d = length(c); vec3 col;
+          if(uWarp > 0.001){
+            vec2 dir = normalize(c + 0.0001); float s = uWarp * d * 0.011;
+            col = vec3(texture2D(tDiffuse, vUv + dir * s).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - dir * s).b);
+          } else { col = texture2D(tDiffuse, vUv).rgb; }
+          col *= mix(1.0 - uVignette, 1.0, smoothstep(0.95, 0.22, d));
+          gl_FragColor = vec4(col, 1.0);
+        }`
+    });
+    composer.addPass(postFXPass);
+    composer.addPass(new OutputPass());
+
+    // Strictly Circular Background Starfield (NO square PointsMaterial!)
+    const bgCount = 2600;
+    const bgPos = new Float32Array(bgCount * 3);
+    const bgSize = new Float32Array(bgCount);
+    const bgPhase = new Float32Array(bgCount);
+    for (let i = 0; i < bgCount; i++) {
+      const r = 1400 + Math.random() * 1400;
+      const th = Math.random() * Math.PI * 2;
+      const ph = Math.acos(2 * Math.random() - 1);
+      bgPos[i*3] = r*Math.sin(ph)*Math.cos(th); bgPos[i*3+1] = r*Math.cos(ph); bgPos[i*3+2] = r*Math.sin(ph)*Math.sin(th);
+      bgSize[i] = 1.6 + Math.pow(Math.random(), 3) * 4.5;
+      bgPhase[i] = Math.random();
+    }
+    const bgGeo = new THREE.BufferGeometry();
+    bgGeo.setAttribute("position", new THREE.BufferAttribute(bgPos, 3));
+    bgGeo.setAttribute("aSize", new THREE.BufferAttribute(bgSize, 1));
+    bgGeo.setAttribute("aPhase", new THREE.BufferAttribute(bgPhase, 1));
+    const bgMat = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }, uNeuralMode: { value: 0.0 } },
+      vertexShader: `
+        attribute float aSize; attribute float aPhase; uniform float uTime; uniform float uPixelRatio; varying float vTw;
+        void main(){
+          vTw = 0.55 + 0.45 * sin(uTime * (0.4 + aPhase) + aPhase * 6.28318);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = clamp(aSize * uPixelRatio * (520.0 / max(100.0, -mv.z)), 2.0, 6.0);
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `
+        uniform float uNeuralMode; varying float vTw;
+        void main(){
+          float d = length(gl_PointCoord - 0.5) * 2.0; if(d >= 1.0) discard;
+          float c = smoothstep(1.0, 0.15, d);
+          gl_FragColor = vec4(vec3(0.84, 0.91, 1.0), c * c * vTw * mix(0.78, 0.18, uNeuralMode));
+        }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+    });
+    scene.add(new THREE.Points(bgGeo, bgMat));
+
+    // True 3D Spherical Nodes (InstancedMesh) + Circular Radial Halo Aura
+    const count = nodes.length;
+    const sCol = new Float32Array(count * 3);
+    const sPhase = new Float32Array(count);
+    const sImp = new Float32Array(count);
+    const sBirth = new Float32Array(count);
+    const sFocus = new Float32Array(count).fill(1.0);
+
+    const hPos = new Float32Array(count * 3);
+    const hSize = new Float32Array(count);
+
+    const getNodeHex = (n) => n.isOrphan ? "#a8bede" : OBSIDIAN_COLOR_GROUPS[n.groupIndex].color;
+
+    nodes.forEach((n, i) => {
+      sPhase[i] = n.phase; sImp[i] = n.importance; sBirth[i] = n.birthTime;
+      hPos[i*3] = n.x; hPos[i*3+1] = n.y; hPos[i*3+2] = n.z;
+      hSize[i] = n.isOrphan ? 12 : 16 + Math.pow(n.importance, 1.35) * 44;
+    });
+
+    const sphereGeo = new THREE.SphereGeometry(1, 24, 24);
+    sphereGeo.setAttribute("aColor", new THREE.InstancedBufferAttribute(sCol, 3));
+    sphereGeo.setAttribute("aPhase", new THREE.InstancedBufferAttribute(sPhase, 1));
+    sphereGeo.setAttribute("aImportance", new THREE.InstancedBufferAttribute(sImp, 1));
+    sphereGeo.setAttribute("aBirthTime", new THREE.InstancedBufferAttribute(sBirth, 1));
+    sphereGeo.setAttribute("aFocus", new THREE.InstancedBufferAttribute(sFocus, 1));
+
+    const sphereMat = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uTimeline: { value: 1.0 }, uHasFocus: { value: 0.0 }, uNeuralMode: { value: 0.0 }, uSynapseSpeed: { value: 1.0 } },
+      vertexShader: `
+        attribute vec3 aColor; attribute float aPhase; attribute float aImportance; attribute float aBirthTime; attribute float aFocus;
+        uniform float uTime; uniform float uTimeline; uniform float uHasFocus; uniform float uNeuralMode; uniform float uSynapseSpeed;
+        varying vec3 vColor; varying vec3 vNormalView; varying vec3 vViewPos; varying float vAlpha; varying float vEnergy; varying float vFocus; varying float vFire;
+        void main(){
+          vColor = aColor; vFocus = aFocus;
+          float age = uTimeline - aBirthTime;
+          if(age < 0.0){ vAlpha = 0.0; vEnergy = 0.0; vFire = 0.0; vNormalView = vec3(0,0,1); vViewPos = vec3(0,0,1); gl_Position = vec4(2.0); return; }
+          float bs = smoothstep(0.0, 0.022, age);
+          float nova = exp(-age * 38.0) * step(age, 0.14) * (1.0 - step(0.999, uTimeline));
+          float pulse = 0.92 + 0.08 * sin(uTime * (1.2 + aPhase * 1.7) + aPhase * 6.28318);
+          float fireCycle = fract(uTime * (0.22 + aImportance * 0.25) * uSynapseSpeed + aPhase * 4.7);
+          vFire = exp(-fireCycle * 18.0) * uNeuralMode;
+          float fs = aFocus > 1.5 ? 1.28 : (aFocus > 0.5 ? 1.08 : mix(1.0, 0.78, uHasFocus));
+          vec3 orgPos = position;
+          if(uNeuralMode > 0.01){
+            float w = sin(position.x*4.5 + uTime*2.1 + aPhase*6.28) * cos(position.y*4.5 - uTime*1.7 + aPhase*3.14) * sin(position.z*4.5 + uTime*1.9);
+            orgPos += normal * (w * 0.065 * uNeuralMode);
+          }
+          vAlpha = bs * mix(1.0, aFocus > 0.5 ? 1.0 : 0.18, uHasFocus);
+          vEnergy = pulse * (1.0 + nova * 2.2) * (aFocus > 1.5 ? 1.35 : 1.0);
+          vec4 mv = modelViewMatrix * instanceMatrix * vec4(orgPos * bs * fs * (1.0 + nova * 0.7 + vFire * 0.14), 1.0);
+          vViewPos = -mv.xyz;
+          vNormalView = normalize(normalMatrix * mat3(instanceMatrix) * normal);
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `
+        uniform float uNeuralMode;
+        varying vec3 vColor; varying vec3 vNormalView; varying vec3 vViewPos; varying float vAlpha; varying float vEnergy; varying float vFocus; varying float vFire;
+        void main(){
+          if(vAlpha <= 0.01) discard;
+          vec3 N = normalize(vNormalView); vec3 V = normalize(vViewPos);
+          float ndotv = clamp(dot(N, V), 0.0, 1.0);
+          float core = pow(ndotv, 1.6); float rim = pow(1.0 - ndotv, 2.4);
+          float spec = pow(max(dot(N, normalize(vec3(0.45, 0.65, 0.75))), 0.0), 12.0) * 0.28;
+          vec3 gCol = mix(mix(vColor, vec3(1.0, 0.99, 0.97), 0.34 * core + spec), vColor * 1.45 + 0.08, rim * 0.55);
+          vec3 finalG = gCol * ((0.95 + core * 0.42 + rim * 0.35 + (vFocus > 1.5 ? 0.3 : 0.0)) * vEnergy);
+
+          float nuc = pow(ndotv, 4.8); float mem = pow(1.0 - ndotv, 1.75); float cyt = (1.0 - nuc) * (1.0 - mem);
+          vec3 nCol = vColor * 0.42 * cyt + mix(vColor * 1.35, vec3(0.95, 0.99, 1.0), 0.55 + vFire * 0.4) * nuc * 1.45 + (vColor * 1.65 + vec3(0.10, 0.16, 0.22)) * mem * 1.35;
+          vec3 finalN = nCol * ((0.92 + vFire * 0.85 + (vFocus > 1.5 ? 0.42 : 0.0)) * vEnergy);
+
+          gl_FragColor = vec4(mix(finalG, finalN, uNeuralMode), vAlpha);
+        }`,
+      transparent: true, depthWrite: true
+    });
+
+    const starSpheres = new THREE.InstancedMesh(sphereGeo, sphereMat, count);
+    starSpheres.frustumCulled = false;
+    const dummy = new THREE.Object3D();
+    const syncSphereMatrices = () => {
+      nodes.forEach((n, i) => {
+        dummy.position.set(n.x, n.y, n.z);
+        dummy.scale.set(n.radius, n.radius, n.radius);
+        dummy.updateMatrix();
+        starSpheres.setMatrixAt(i, dummy.matrix);
+        hPos[i*3] = n.x; hPos[i*3+1] = n.y; hPos[i*3+2] = n.z;
+      });
+      starSpheres.instanceMatrix.needsUpdate = true;
+      if (haloGeo.attributes.position) haloGeo.attributes.position.needsUpdate = true;
+    };
+    scene.add(starSpheres);
+
+    // Smooth Circular Halo Aura
+    const haloGeo = new THREE.BufferGeometry();
+    haloGeo.setAttribute("position", new THREE.BufferAttribute(hPos, 3));
+    haloGeo.setAttribute("aColor", new THREE.BufferAttribute(sCol.slice(), 3));
+    haloGeo.setAttribute("aSize", new THREE.BufferAttribute(hSize, 1));
+    haloGeo.setAttribute("aPhase", new THREE.BufferAttribute(sPhase.slice(), 1));
+    haloGeo.setAttribute("aBirthTime", new THREE.BufferAttribute(sBirth.slice(), 1));
+    haloGeo.setAttribute("aFocus", new THREE.BufferAttribute(sFocus.slice(), 1));
+
+    const haloMat = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }, uScale: { value: 310.0 }, uTimeline: { value: 1.0 }, uHasFocus: { value: 0.0 } },
+      vertexShader: `
+        attribute float aSize; attribute vec3 aColor; attribute float aPhase; attribute float aBirthTime; attribute float aFocus;
+        uniform float uTime; uniform float uPixelRatio; uniform float uScale; uniform float uTimeline; uniform float uHasFocus;
+        varying vec3 vColor; varying float vAlpha;
+        void main(){
+          vColor = aColor;
+          float age = uTimeline - aBirthTime;
+          if(age < 0.0){ vAlpha = 0.0; gl_PointSize = 0.0; gl_Position = vec4(2.0); return; }
+          float bs = smoothstep(0.0, 0.025, age);
+          float nova = exp(-age * 38.0) * step(age, 0.14) * (1.0 - step(0.999, uTimeline));
+          float tw = 0.88 + 0.12 * sin(uTime * (1.1 + aPhase * 1.6) + aPhase * 6.28318);
+          float fa = mix(1.0, aFocus > 0.5 ? 1.0 : 0.10, uHasFocus);
+          float fs = aFocus > 1.5 ? 1.45 : (aFocus > 0.5 ? 1.15 : mix(1.0, 0.7, uHasFocus));
+          vAlpha = bs * fa * tw * (0.42 + nova * 0.65);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = clamp(aSize * fs * (1.0 + nova * 1.2) * uPixelRatio * (uScale / max(16.0, -mv.z)), 4.0, 160.0);
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `
+        varying vec3 vColor; varying float vAlpha;
+        void main(){
+          if(vAlpha <= 0.004) discard;
+          float d = length(gl_PointCoord - 0.5) * 2.0; if(d >= 1.0) discard;
+          float glow = pow(smoothstep(0.96, 0.0, d), 2.8);
+          gl_FragColor = vec4(vColor * glow * 1.1, glow * vAlpha);
+        }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+    });
+    const haloPoints = new THREE.Points(haloGeo, haloMat); scene.add(haloPoints);
+    syncSphereMatrices();
+
+    // Subdivided Curved Nerve Axons / Cosmic Filaments Shader
+    const EDGE_SEGS = 10;
+    const VPE = EDGE_SEGS * 2;
+    const ePos = new Float32Array(links.length * VPE * 3);
+    const eCurve = new Float32Array(links.length * VPE * 3);
+    const eProg = new Float32Array(links.length * VPE);
+    const eHigh = new Float32Array(links.length * VPE);
+    const eBirth = new Float32Array(links.length * VPE);
+    const eSeed = new Float32Array(links.length * VPE);
+
+    const calcBend = (s, t, seed) => {
+      const dx = t.x - s.x, dy = t.y - s.y, dz = t.z - s.z;
+      const dist = Math.hypot(dx, dy, dz) + 0.001;
+      const a = seed * Math.PI * 2;
+      const ux = Math.cos(a), uy = Math.sin(a * 1.7) * 0.8, uz = Math.sin(a);
+      const px = dy*uz - dz*uy, py = dz*ux - dx*uz, pz = dx*uy - dy*ux;
+      const pl = Math.hypot(px, py, pz) + 0.0001;
+      const amp = Math.min(26, dist * (0.14 + (seed % 0.14)));
+      return [(px/pl)*amp, (py/pl)*amp, (pz/pl)*amp];
+    };
+
+    const syncEdges = () => {
+      links.forEach((l, i) => {
+        const s = nodes[l.source], t = nodes[l.target];
+        const [bx, by, bz] = calcBend(s, t, l.seed);
+        const base = i * VPE;
+        for (let k = 0; k < EDGE_SEGS; k++) {
+          const t0 = k / EDGE_SEGS, t1 = (k + 1) / EDGE_SEGS;
+          const v0 = base + k * 2, v1 = v0 + 1;
+          ePos[v0*3] = s.x + (t.x-s.x)*t0; ePos[v0*3+1] = s.y + (t.y-s.y)*t0; ePos[v0*3+2] = s.z + (t.z-s.z)*t0;
+          ePos[v1*3] = s.x + (t.x-s.x)*t1; ePos[v1*3+1] = s.y + (t.y-s.y)*t1; ePos[v1*3+2] = s.z + (t.z-s.z)*t1;
+          eCurve[v0*3]=bx; eCurve[v0*3+1]=by; eCurve[v0*3+2]=bz;
+          eCurve[v1*3]=bx; eCurve[v1*3+1]=by; eCurve[v1*3+2]=bz;
+          eProg[v0]=t0; eProg[v1]=t1; eBirth[v0]=l.birthTime; eBirth[v1]=l.birthTime; eSeed[v0]=l.seed; eSeed[v1]=l.seed;
+        }
+      });
+      if (edgeGeo.attributes.position) {
+        edgeGeo.attributes.position.needsUpdate = true;
+        edgeGeo.attributes.aCurveOffset.needsUpdate = true;
+      }
+    };
+    const edgeGeo = new THREE.BufferGeometry();
+    syncEdges();
+    edgeGeo.setAttribute("position", new THREE.BufferAttribute(ePos, 3));
+    edgeGeo.setAttribute("aCurveOffset", new THREE.BufferAttribute(eCurve, 3));
+    edgeGeo.setAttribute("aProgress", new THREE.BufferAttribute(eProg, 1));
+    edgeGeo.setAttribute("aHighlight", new THREE.BufferAttribute(eHigh, 1));
+    edgeGeo.setAttribute("aBirthTime", new THREE.BufferAttribute(eBirth, 1));
+    edgeGeo.setAttribute("aSeed", new THREE.BufferAttribute(eSeed, 1));
+    const edgeMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 }, uTimeline: { value: 1.0 }, uHasFocus: { value: 0.0 },
+        uEdgeColor: { value: new THREE.Color("#5b8dff") }, uPulseColor: { value: new THREE.Color("#e3f4ff") },
+        uEdgeOpacity: { value: 0.14 }, uNeuralMode: { value: 0.0 }, uSynapseSpeed: { value: 1.0 }, uIntroAlpha: { value: 0.0 }
+      },
+      vertexShader: `
+        attribute float aProgress; attribute float aHighlight; attribute float aBirthTime; attribute float aSeed; attribute vec3 aCurveOffset;
+        uniform float uTime; uniform float uTimeline; uniform float uNeuralMode;
+        varying float vP; varying float vH; varying float vVis; varying float vS;
+        void main(){
+          vP = aProgress; vH = aHighlight; vS = aSeed;
+          vVis = smoothstep(aBirthTime, aBirthTime + 0.025, uTimeline);
+          float arc = 4.0 * aProgress * (1.0 - aProgress);
+          vec3 pos = position + aCurveOffset * (arc * uNeuralMode);
+          if(uNeuralMode > 0.01){ pos.y += sin(uTime * 1.4 + aProgress * 6.28318 + aSeed * 19.0) * 1.25 * arc * uNeuralMode; }
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+        }`,
+      fragmentShader: `
+        uniform float uTime; uniform vec3 uEdgeColor; uniform vec3 uPulseColor; uniform float uHasFocus;
+        uniform float uEdgeOpacity; uniform float uNeuralMode; uniform float uSynapseSpeed; uniform float uIntroAlpha;
+        varying float vP; varying float vH; varying float vVis; varying float vS;
+        void main(){
+          if(vVis <= 0.005 || uIntroAlpha <= 0.005) discard;
+          float baseIdle = mix(uEdgeOpacity, max(uEdgeOpacity * 1.45, 0.16), uNeuralMode);
+          float baseA = mix(mix(baseIdle, baseIdle * 0.15, uHasFocus), max(0.62, baseIdle * 1.9), vH);
+          float spd = mix(mix(0.18, 0.72, vH), mix(0.38, 1.15, vH) * uSynapseSpeed, uNeuralMode);
+          float wave = fract(vP - uTime * spd + vS * 3.17);
+          float gPulse = smoothstep(0.76, 0.95, wave) * (1.0 - smoothstep(0.95, 1.0, wave));
+          float nPulse = smoothstep(0.84, 0.96, wave) * (1.0 - smoothstep(0.96, 1.0, wave)) * 1.55 + smoothstep(0.55, 0.94, wave) * (1.0 - step(0.96, wave)) * 0.45;
+          float pulse = mix(gPulse, nPulse, uNeuralMode);
+          float rWave = fract(1.0 - vP - uTime * spd * 0.78 + vS * 7.3);
+          pulse += smoothstep(0.86, 0.97, rWave) * (1.0 - smoothstep(0.97, 1.0, rWave)) * uNeuralMode * mix(0.18, 0.85, vH);
+          float endF = smoothstep(0.0, 0.06, vP) * smoothstep(0.0, 0.06, 1.0 - vP);
+          float boost = pulse * mix(mix(uEdgeOpacity * 0.7, 0.72, uNeuralMode), 1.45, vH);
+          vec3 col = mix(mix(uEdgeColor, vec3(0.32, 0.88, 1.0), 0.35 * uNeuralMode), mix(uPulseColor, vec3(0.92, 0.99, 1.0), 0.5 * uNeuralMode), clamp(pulse*0.88 + vH*0.28, 0.0, 1.0));
+          gl_FragColor = vec4(col * (1.0 + boost), clamp((baseA + boost*0.6)*endF*vVis*uIntroAlpha, 0.0, 0.98));
+        }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+    });
+    scene.add(new THREE.LineSegments(edgeGeo, edgeMat));
+
+    // Procedural fBM Nebulae synced to Obsidian tag colors
+    const nebulaFrag = `
+      uniform float uTime; uniform vec3 uColor; uniform float uOpacity; uniform float uSeed; varying vec2 vUv;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p){
+        vec2 i = floor(p), f = fract(p), u = f*f*(3.0-2.0*f);
+        return mix(mix(hash(i), hash(i+vec2(1,0)), u.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), u.x), u.y);
+      }
+      float fbm(vec2 p){
+        float v = 0.0, a = 0.5; mat2 r = mat2(0.8, 0.6, -0.6, 0.8);
+        for(int i=0;i<4;i++){ v += a*noise(p); p = r*p*2.05 + vec2(1.7, 9.2); a *= 0.5; }
+        return v;
+      }
+      void main(){
+        vec2 c = (vUv - 0.5) * 2.0; float d = length(c); if(d >= 1.0) discard;
+        float mask = pow(max(0.0, 1.0 - d), 2.35);
+        vec2 p = c * 2.1 + vec2(uSeed * 13.7, uSeed * 7.3);
+        float t = uTime * 0.035;
+        vec2 w = vec2(fbm(p + vec2(t, -t*0.6)), fbm(p + vec2(-t*0.7, t)));
+        float wisps = smoothstep(0.22, 0.85, fbm(p + w * 1.15));
+        gl_FragColor = vec4(mix(uColor, uColor*1.35 + 0.06, wisps*0.42), wisps * mask * uOpacity);
+      }`;
+
+    const nebulae = [];
+    const makeNebula = (size, color, opacity, seed, pos, isCore, ci) => {
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(size, size),
+        new THREE.ShaderMaterial({
+          uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(color) }, uOpacity: { value: opacity }, uSeed: { value: seed } },
+          vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+          fragmentShader: nebulaFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+        })
+      );
+      m.position.copy(pos);
+      scene.add(m);
+      nebulae.push({ mesh: m, isCore, ci });
+    };
+    makeNebula(340, "#ffdca8", 0.13, 1.4, new THREE.Vector3(0,0,0), true, -1);
+    clusterCenters.forEach((cc, i) => makeNebula(270, OBSIDIAN_COLOR_GROUPS[i].color, 0.14, (i+1)*0.73, new THREE.Vector3(cc.x, cc.y, cc.z), false, i));
+
+    const applyTagColors = () => {
+      const spCol = sphereGeo.attributes.aColor;
+      const haCol = haloGeo.attributes.aColor;
+      nodes.forEach((n, i) => {
+        const c = new THREE.Color(getNodeHex(n));
+        spCol.setXYZ(i, c.r, c.g, c.b);
+        haCol.setXYZ(i, c.r, c.g, c.b);
+      });
+      spCol.needsUpdate = true;
+      haCol.needsUpdate = true;
+      nebulae.forEach(nb => {
+        if (!nb.isCore) nb.mesh.material.uniforms.uColor.value.set(OBSIDIAN_COLOR_GROUPS[nb.ci].color);
+      });
+    };
+    applyTagColors();
+
+    // Live interactive Tag Color Group chips (simulating Obsidian Graph View color pickers)
+    const chipList = document.getElementById("tag-chip-list");
+    OBSIDIAN_COLOR_GROUPS.forEach((grp) => {
+      const label = document.createElement("label");
+      label.className = "tag-chip";
+      const picker = document.createElement("input");
+      picker.type = "color"; picker.value = grp.color;
+      picker.oninput = () => { grp.color = picker.value; applyTagColors(); };
+      const txt = document.createElement("span");
+      txt.textContent = grp.tag;
+      label.appendChild(picker); label.appendChild(txt);
+      chipList.appendChild(label);
+    });
+
+    // Interaction, Focus, Warp Flight & HUD
+    let selected = -1, hovered = -1, timeline = 1.0, playing = false;
+    let warp = { active: false, t0: 0, dur: 1250, fp: new THREE.Vector3(), tp: new THREE.Vector3(), ft: new THREE.Vector3(), tt: new THREE.Vector3() };
+
+    const updateFocus = () => {
+      const active = selected !== -1 ? selected : hovered;
+      const has = active !== -1 ? 1.0 : 0.0;
+      sphereMat.uniforms.uHasFocus.value = has;
+      haloMat.uniforms.uHasFocus.value = has;
+      edgeMat.uniforms.uHasFocus.value = has;
+      const nbs = active !== -1 ? adjacency.get(active) : null;
+      const sf = sphereGeo.attributes.aFocus;
+      const hf = haloGeo.attributes.aFocus;
+      nodes.forEach((_, i) => {
+        const v = active === -1 ? 1.0 : (i === active ? 2.0 : (nbs.has(i) ? 1.0 : 0.0));
+        sf.setX(i, v); hf.setX(i, v);
+      });
+      sf.needsUpdate = true; hf.needsUpdate = true;
+      links.forEach((l, i) => {
+        const v = active !== -1 && (l.source === active || l.target === active) ? 1.0 : 0.0;
+        const base = i * VPE;
+        for (let k = 0; k < VPE; k++) eHigh[base + k] = v;
+      });
+      edgeGeo.attributes.aHighlight.needsUpdate = true;
+    };
+
+    const startWarp = (toPos, toTarget) => {
+      warp = { active: true, t0: performance.now(), dur: 1250, fp: camera.position.clone(), tp: toPos, ft: controls.target.clone(), tt: toTarget };
+    };
+
+    const peekCard = document.getElementById("peek-card");
+    const selectStar = (idx) => {
+      selected = idx; updateFocus();
+      if (idx === -1) { peekCard.classList.remove("visible"); return; }
+      const n = nodes[idx];
+      const t = new THREE.Vector3(n.x, n.y, n.z);
+      const dir = camera.position.clone().sub(controls.target).normalize();
+      startWarp(t.clone().add(dir.multiplyScalar(82)).add(new THREE.Vector3(0, 12, 0)), t);
+      const hex = getNodeHex(n);
+      peekCard.innerHTML = `
+        <div class="peek-head">
+          <span class="dot" style="background:${hex}; box-shadow:0 0 10px ${hex};"></span>
+          <h3>${n.name}</h3>
+        </div>
+        <div><span class="pill">${n.group}</span><span class="pill">${adjacency.get(idx).size} اتصال</span></div>
+        <p>${n.excerpt}</p>
+      `;
+      peekCard.classList.add("visible");
+    };
+
+    const pickStar = (cx, cy) => {
+      const tmp = new THREE.Vector3();
+      let best = -1, bestD = 26;
+      for (let i = 0; i < nodes.length; i++) {
+        if (nodes[i].birthTime > timeline) continue;
+        tmp.set(nodes[i].x, nodes[i].y, nodes[i].z).project(camera);
+        if (tmp.z < -1 || tmp.z > 1) continue;
+        const sx = (tmp.x * 0.5 + 0.5) * window.innerWidth;
+        const sy = (-tmp.y * 0.5 + 0.5) * window.innerHeight;
+        const d = Math.hypot(sx - cx, sy - cy);
+        if (d < bestD + nodes[i].importance * 10) { bestD = d; best = i; }
+      }
+      return best;
+    };
+
+    let downPos = { x: 0, y: 0 }, lastAct = performance.now();
+    renderer.domElement.addEventListener("pointerdown", (e) => { downPos = { x: e.clientX, y: e.clientY }; lastAct = performance.now(); warp.active = false; });
+    renderer.domElement.addEventListener("pointermove", (e) => {
+      if (e.buttons > 0) { lastAct = performance.now(); return; }
+      const idx = pickStar(e.clientX, e.clientY);
+      if (idx !== hovered) { hovered = idx; renderer.domElement.style.cursor = idx !== -1 ? "pointer" : "grab"; updateFocus(); }
+    });
+    renderer.domElement.addEventListener("pointerup", (e) => {
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 5) return;
+      selectStar(pickStar(e.clientX, e.clientY));
+    });
+
+    const searchInput = document.getElementById("search-input");
+    const searchResults = document.getElementById("search-results");
+    searchInput.addEventListener("input", () => {
+      const q = searchInput.value.trim().toLowerCase();
+      searchResults.innerHTML = "";
+      if (!q) { searchResults.classList.remove("open"); return; }
+      const hits = nodes.filter(n => n.name.toLowerCase().includes(q) || n.group.toLowerCase().includes(q)).slice(0, 7);
+      if (!hits.length) { searchResults.classList.remove("open"); return; }
+      hits.forEach(n => {
+        const div = document.createElement("div");
+        div.className = "search-item";
+        const hex = getNodeHex(n);
+        div.innerHTML = `<span style="display:flex;align-items:center;gap:6px;"><span class="dot" style="width:8px;height:8px;background:${hex}"></span>${n.name}</span><small>${n.group}</small>`;
+        div.onclick = () => { selectStar(n.index); searchResults.classList.remove("open"); };
+        searchResults.appendChild(div);
+      });
+      searchResults.classList.add("open");
+    });
+
+    document.getElementById("btn-layout").onclick = (e) => {
+      layoutMode = layoutMode === "hybrid" ? "clusters" : "hybrid";
+      e.target.textContent = layoutMode === "hybrid" ? "حالت: هیبریدی" : "حالت: خوشه‌های سه‌بعدی";
+    };
+    document.getElementById("btn-reset").onclick = () => { selectStar(-1); startWarp(new THREE.Vector3(0, 220, 470), new THREE.Vector3(0,0,0)); };
+    document.getElementById("btn-cinema").onclick = () => document.body.classList.add("cinema");
+    document.getElementById("restore-hud").onclick = () => document.body.classList.remove("cinema");
+
+    const slider = document.getElementById("timeline");
+    const playBtn = document.getElementById("btn-play");
+    const epochLbl = document.getElementById("epoch-label");
+    const syncTime = (v) => {
+      timeline = v; slider.value = v.toFixed(3);
+      sphereMat.uniforms.uTimeline.value = v; haloMat.uniforms.uTimeline.value = v; edgeMat.uniforms.uTimeline.value = v;
+      epochLbl.textContent = v > 0.99 ? "Present" : `${Math.round(v * 100)}%`;
+    };
+    slider.oninput = () => { playing = false; playBtn.textContent = "▶ Big Bang"; syncTime(parseFloat(slider.value)); };
+    playBtn.onclick = () => {
+      playing = !playing;
+      if (playing && timeline >= 0.99) syncTime(0);
+      playBtn.textContent = playing ? "❚❚ Pause" : "▶ Big Bang";
+    };
+
+    window.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); document.body.classList.remove("cinema"); searchInput.focus(); }
+      else if (e.key.toLowerCase() === "h" && document.activeElement !== searchInput) document.body.classList.toggle("cinema");
+      else if (e.key.toLowerCase() === "v" && document.activeElement !== searchInput) { toggleStyle(); }
+      else if (e.key.toLowerCase() === "s" && document.activeElement !== searchInput) { document.body.classList.remove("cinema"); drawer.classList.toggle("open"); }
+      else if (e.key === "Escape") { searchResults.classList.remove("open"); drawer.classList.remove("open"); selectStar(-1); }
+    });
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight); composer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const labelLayer = document.getElementById("label-layer");
+    const pool = Array.from({ length: 22 }, () => { const d = document.createElement("div"); d.className = "star-label"; d.style.display = "none"; labelLayer.appendChild(d); return d; });
+
+    
+    // Live Manual Controls state
+    let visualStyle = "galaxy", neuralBlend = 0.0;
+    let manualSize = 1.0, manualFlat = 0.72, manualSpread = 1.0, manualOrbit = 0.05, manualShowLabels = true;
+    const toggleStyle = () => {
+      visualStyle = visualStyle === "galaxy" ? "neural" : "galaxy";
+      const btn = document.getElementById("btn-style");
+      btn.textContent = visualStyle === "galaxy" ? "✦ استایل: کهکشانی (V)" : "⚡ استایل: شبکه عصبی (V)";
+    };
+    document.getElementById("btn-style").onclick = toggleStyle;
+    const recomputeTargets = () => {
+      const s = 290 * manualSpread;
+      nodes.forEach((n) => {
+        const cc = clusterCenters[n.groupIndex];
+        if (n.isOrphan) {
+          const r = s * (1.28 + n.phase * 0.34);
+          const th = n.phase * Math.PI * 2 * 9.1;
+          n.hx = Math.cos(th) * r; n.hy = (Math.sin(n.phase * 39) * 0.5) * 85 * (1.2 - manualFlat * 0.6); n.hz = Math.sin(th) * r;
+        } else {
+          const rad = Math.pow(1.0 - n.importance * 0.86, 1.3) * s * (0.28 + n.phase * 0.72);
+          const spiral = (rad / s) * 1.25;
+          const spread = cc.angle + (n.phase - 0.5) * 1.05 + spiral;
+          const bulge = (18 + Math.exp(-(rad * rad) / 9000) * 44) * (1.55 - manualFlat);
+          n.hx = Math.cos(spread) * rad; n.hy = (Math.sin(n.phase * 81.3) * 0.5) * bulge; n.hz = Math.sin(spread) * rad;
+        }
+      });
+    };
+
+    const drawer = document.getElementById("manual-drawer");
+    document.getElementById("btn-manual").onclick = () => { selectStar(-1); drawer.classList.toggle("open"); };
+    document.getElementById("btn-close-drawer").onclick = () => drawer.classList.remove("open");
+
+    const bindRange = (id, vid, fmt, fn) => {
+      const el = document.getElementById(id), vEl = document.getElementById(vid);
+      el.oninput = () => { const v = parseFloat(el.value); vEl.textContent = fmt(v); fn(v); };
+    };
+    bindRange("c-size", "v-size", v => v.toFixed(2) + "×", v => {
+      manualSize = v;
+      nodes.forEach((n, i) => { n.radius = (n.isOrphan ? 1.6 : 2.0 + Math.pow(n.importance, 1.35) * 5.2) * v; });
+      syncSphereMatrices();
+    });
+    bindRange("c-bloom", "v-bloom", v => v.toFixed(2), v => { baseBloom = v; bloomPass.strength = v; });
+    bindRange("c-edge", "v-edge", v => v.toFixed(2), v => { edgeMat.uniforms.uEdgeOpacity.value = v; });
+    bindRange("c-neb", "v-neb", v => v.toFixed(2), v => { baseNeb = v; nebulae.forEach(nb => nb.mesh.material.uniforms.uOpacity.value = v); });
+    bindRange("c-flat", "v-flat", v => v.toFixed(2), v => { manualFlat = v; recomputeTargets(); });
+    bindRange("c-spread", "v-spread", v => v.toFixed(2) + "×", v => { manualSpread = v; recomputeTargets(); });
+    bindRange("c-syn", "v-syn", v => v.toFixed(2) + "×", v => { edgeMat.uniforms.uSynapseSpeed.value = v; sphereMat.uniforms.uSynapseSpeed.value = v; });
+    bindRange("c-orbit", "v-orbit", v => v.toFixed(2), v => { manualOrbit = v; });
+
+    document.getElementById("c-halo").onchange = (e) => { haloPoints.visible = e.target.checked; };
+    document.getElementById("c-show-neb").onchange = (e) => { nebulae.forEach(nb => nb.mesh.visible = e.target.checked); };
+    document.getElementById("c-show-lbl").onchange = (e) => { manualShowLabels = e.target.checked; if (!manualShowLabels) pool.forEach(el => el.style.display = "none"); };
+
+    document.getElementById("btn-reset-manual").onclick = () => {
+      const setR = (id, val) => { const el = document.getElementById(id); el.value = val; el.oninput(); };
+      setR("c-size", 1.0); setR("c-bloom", 1.15); setR("c-edge", 0.14); setR("c-neb", 0.14);
+      setR("c-flat", 0.72); setR("c-spread", 1.0); setR("c-syn", 1.0); setR("c-orbit", 0.05);
+      ["c-halo", "c-show-neb", "c-show-lbl"].forEach(id => { const el = document.getElementById(id); el.checked = true; el.onchange({ target: el }); });
+    };
+
+    
+    // --- BIG BANG INTRO ANIMATION ---
+    const bbCoreMat = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uIntensity: { value: 0 }, uComp: { value: 1.0 } },
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform float uTime; uniform float uIntensity; uniform float uComp; varying vec2 vUv;
+        void main(){
+          if(uIntensity <= 0.002) discard;
+          vec2 uv = (vUv - 0.5) * 2.0; float d = length(uv); if(d >= 1.0) discard;
+          float a = atan(uv.y, uv.x);
+          float core = exp(-d * d * mix(9.0, 28.0, uComp));
+          float cor = exp(-d * 3.8) * 0.75;
+          float rays = (pow(abs(sin(a*4.0 + uTime*2.4)), 6.0)*0.45 + pow(abs(cos(a*6.0 - uTime*1.8)), 8.0)*0.3) * exp(-d * 3.2);
+          float ef = smoothstep(1.0, 0.2, d);
+          vec3 col = mix(vec3(0.36, 0.68, 1.0), vec3(1.0, 0.92, 0.72), clamp(core + rays, 0.0, 1.0));
+          col = mix(col, vec3(1.0, 0.99, 0.96), clamp(core * 1.15, 0.0, 1.0));
+          float e = (core * 2.2 + cor + rays) * ef * uIntensity;
+          gl_FragColor = vec4(col * e, clamp(e, 0.0, 1.0));
+        }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+    });
+    const bbCore = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), bbCoreMat);
+    scene.add(bbCore);
+
+    const bbShockMat = new THREE.ShaderMaterial({
+      uniforms: { uProgress: { value: 0 }, uOpacity: { value: 0 } },
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform float uProgress; uniform float uOpacity; varying vec2 vUv;
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float noise(vec2 p){ vec2 i=floor(p), f=fract(p), u=f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x),u.y); }
+        void main(){
+          if(uOpacity <= 0.002) discard;
+          vec2 uv = (vUv - 0.5) * 2.0; float d = length(uv); if(d >= 1.0) discard;
+          float n = noise(vec2(atan(uv.y, uv.x) * 4.5, d * 8.0 - uProgress * 6.0));
+          float r = mix(0.04, 0.94, uProgress), th = mix(0.16, 0.055, uProgress);
+          float ring = exp(-((d - r)*(d - r)) / (th * th * 0.25));
+          float wake = smoothstep(r - th * 2.4, r, d) * (1.0 - step(r, d)) * 0.42;
+          vec3 col = mix(vec3(0.3, 0.65, 1.0), vec3(1.0, 0.88, 0.62), clamp(ring * 1.1, 0.0, 1.0));
+          col = mix(col, vec3(1.0), pow(ring, 3.0) * 0.75);
+          float e = (ring * 1.55 + wake) * (0.72 + 0.48 * n) * smoothstep(1.0, 0.84, d) * uOpacity;
+          gl_FragColor = vec4(col * e, clamp(e, 0.0, 1.0));
+        }`,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+    });
+    const bbShock = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), bbShockMat);
+    bbShock.rotation.x = -Math.PI / 2;
+    scene.add(bbShock);
+
+    let introActive = false, introT = 0;
+    const INTRO_BLAST = 0.62, INTRO_DUR = 3.5;
+    let baseBloom = 1.15, baseNeb = 0.14;
+
+    const startBigBangIntro = () => {
+      selectStar(-1);
+      drawer.classList.remove("open");
+      warp.active = false;
+      playing = false;
+      syncTime(1.0);
+      introActive = true; introT = 0;
+      bbCore.visible = true; bbShock.visible = true;
+      document.body.classList.add("intro");
+      pool.forEach(el => el.style.display = "none");
+      camera.position.set(0, 42, 128);
+      controls.target.set(0, 0, 0);
+      controls.update();
+    };
+    document.getElementById("btn-bigbang-intro").onclick = startBigBangIntro;
+
+    const clock = new THREE.Clock();
+    const tmpV = new THREE.Vector3();
+    let frame = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+      const t = clock.elapsedTime;
+      frame++;
+
+      if (introActive) {
+        introT += dt;
+        if (introT < INTRO_BLAST) {
+          const p = introT / INTRO_BLAST, ep = p * p;
+          const cs = 18 + ep * 76 + Math.sin(introT * 28) * 4.5 * ep;
+          bbCore.scale.set(cs, cs, 1); bbCore.quaternion.copy(camera.quaternion);
+          bbCoreMat.uniforms.uTime.value = t; bbCoreMat.uniforms.uIntensity.value = 0.25 + ep * 2.1; bbCoreMat.uniforms.uComp.value = 1.0 - ep * 0.45;
+          bbShockMat.uniforms.uOpacity.value = 0;
+          dummy.position.set(0, 0, 0); dummy.scale.set(0.0001, 0.0001, 0.0001); dummy.updateMatrix();
+          for (let i = 0; i < nodes.length; i++) { starSpheres.setMatrixAt(i, dummy.matrix); hPos[i*3]=0; hPos[i*3+1]=0; hPos[i*3+2]=0; }
+          starSpheres.instanceMatrix.needsUpdate = true; haloGeo.attributes.position.needsUpdate = true;
+          edgeMat.uniforms.uIntroAlpha.value = 0;
+          nebulae.forEach(nb => { nb.mesh.scale.set(0.01, 0.01, 1); nb.mesh.material.uniforms.uOpacity.value = 0; });
+          camera.position.lerpVectors(new THREE.Vector3(0, 42, 128), new THREE.Vector3(0, 26, 86), ep * 0.55);
+          bloomPass.strength = baseBloom + ep * 0.85;
+          postFXPass.uniforms.uWarp.value = ep * 0.35;
+        } else {
+          const postT = introT - INTRO_BLAST;
+          const normP = Math.min(1, postT / (INTRO_DUR - INTRO_BLAST));
+          const fDec = Math.exp(-postT * 2.8);
+          const fSz = 95 + postT * 260;
+          bbCore.scale.set(fSz, fSz, 1); bbCore.quaternion.copy(camera.quaternion);
+          bbCoreMat.uniforms.uTime.value = t; bbCoreMat.uniforms.uIntensity.value = 2.8 * fDec; bbCoreMat.uniforms.uComp.value = 0.25;
+          bbCore.visible = fDec > 0.01;
+
+          const sp = Math.min(1, postT / 1.75), se = 1 - Math.pow(1 - sp, 3);
+          const rd = 980 * (0.12 + se * 0.98);
+          bbShock.scale.set(rd, rd, 1);
+          bbShockMat.uniforms.uProgress.value = se; bbShockMat.uniforms.uOpacity.value = (1 - sp) * (1 - sp) * 1.4;
+          bbShock.visible = sp < 0.99;
+
+          const kick = Math.exp(-postT * 3.4);
+          bloomPass.strength = baseBloom + kick * 1.55;
+          camera.fov = 56 + kick * 16; camera.updateProjectionMatrix();
+          postFXPass.uniforms.uWarp.value = kick * 0.9;
+
+          const ce = 1 - Math.pow(1 - normP, 3.2);
+          camera.position.lerpVectors(new THREE.Vector3(0, 33, 105), new THREE.Vector3(0, 220, 470), ce);
+          controls.target.set(0, 0, 0);
+
+          for (let i = 0; i < nodes.length; i++) {
+            const n = nodes[i];
+            const dn = Math.min(1, Math.hypot(n.x, n.y, n.z) / 420);
+            const p = THREE.MathUtils.clamp((postT - (dn * 0.18 + n.phase * 0.08)) / 1.85, 0, 1);
+            const e = 1 - Math.pow(1 - p, 4);
+            const sw = (1 - e) * (1.35 + (1 - dn) * 0.55);
+            const cs = Math.cos(sw), sn = Math.sin(sw);
+            const rx = (n.x * cs - n.z * sn) * e, ry = n.y * e, rz = (n.x * sn + n.z * cs) * e;
+            const r = Math.max(0.0001, n.radius * Math.min(1, p * 2.2) * (1 + Math.sin(p * Math.PI) * 0.35));
+            dummy.position.set(rx, ry, rz); dummy.scale.set(r, r, r); dummy.updateMatrix();
+            starSpheres.setMatrixAt(i, dummy.matrix);
+            hPos[i*3]=rx; hPos[i*3+1]=ry; hPos[i*3+2]=rz;
+          }
+          starSpheres.instanceMatrix.needsUpdate = true; haloGeo.attributes.position.needsUpdate = true;
+
+          const np = THREE.MathUtils.clamp((postT - 0.18) / 1.9, 0, 1), ne = 1 - Math.pow(1 - np, 3);
+          nebulae.forEach(nb => { const s = 0.08 + ne * 0.92; nb.mesh.scale.set(s, s, 1); nb.mesh.material.uniforms.uOpacity.value = baseNeb * ne; });
+
+          const ep = THREE.MathUtils.clamp((postT - 1.15) / 1.35, 0, 1);
+          edgeMat.uniforms.uIntroAlpha.value = ep * ep * (3 - 2 * ep);
+
+          if (introT >= INTRO_DUR) {
+            introActive = false; bbCore.visible = false; bbShock.visible = false;
+            camera.fov = 56; camera.updateProjectionMatrix();
+            bloomPass.strength = baseBloom; postFXPass.uniforms.uWarp.value = 0;
+            edgeMat.uniforms.uIntroAlpha.value = 1.0;
+            nebulae.forEach(nb => { nb.mesh.scale.set(1, 1, 1); nb.mesh.material.uniforms.uOpacity.value = baseNeb; });
+            syncSphereMatrices();
+            document.body.classList.remove("intro");
+          }
+        }
+      } else {
+        let moved = false;
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          const tx = layoutMode === "hybrid" ? n.hx : n.cx;
+          const ty = layoutMode === "hybrid" ? n.hy : n.cy;
+          const tz = layoutMode === "hybrid" ? n.hz : n.cz;
+          if (Math.abs(tx - n.x) + Math.abs(ty - n.y) + Math.abs(tz - n.z) > 0.08) {
+            n.x += (tx - n.x) * 0.08; n.y += (ty - n.y) * 0.08; n.z += (tz - n.z) * 0.08;
+            moved = true;
+          }
+        }
+        if (moved) {
+          syncSphereMatrices();
+          syncEdges();
+        }
+      }
+
+      if (playing) {
+        syncTime(Math.min(1, timeline + dt * 0.1));
+        if (timeline >= 1) { playing = false; playBtn.textContent = "▶ Big Bang"; }
+      }
+
+      if (warp.active) {
+        const raw = Math.min(1, (performance.now() - warp.t0) / warp.dur);
+        const ease = raw < 0.5 ? 4*raw*raw*raw : 1 - Math.pow(-2*raw+2, 3)/2;
+        camera.position.lerpVectors(warp.fp, warp.tp, ease);
+        controls.target.lerpVectors(warp.ft, warp.tt, ease);
+        const w = Math.pow(Math.sin(raw * Math.PI), 1.4);
+        camera.fov = 56 + w * 14; camera.updateProjectionMatrix();
+        postFXPass.uniforms.uWarp.value = w;
+        if (raw >= 1) { warp.active = false; camera.fov = 56; camera.updateProjectionMatrix(); postFXPass.uniforms.uWarp.value = 0; }
+      } else if (selected === -1 && performance.now() - lastAct > 3500) {
+        const off = camera.position.clone().sub(controls.target).applyAxisAngle(new THREE.Vector3(0,1,0), dt * manualOrbit);
+        camera.position.copy(controls.target).add(off);
+      }
+
+      controls.update();
+      const targetN = visualStyle === "neural" ? 1.0 : 0.0;
+      neuralBlend += (targetN - neuralBlend) * Math.min(1.0, dt * 4.2);
+      sphereMat.uniforms.uTime.value = t; sphereMat.uniforms.uNeuralMode.value = neuralBlend;
+      haloMat.uniforms.uTime.value = t;
+      edgeMat.uniforms.uTime.value = t; edgeMat.uniforms.uNeuralMode.value = neuralBlend;
+      bgMat.uniforms.uTime.value = t; bgMat.uniforms.uNeuralMode.value = neuralBlend;
+      nebulae.forEach(nb => { nb.mesh.quaternion.copy(camera.quaternion); nb.mesh.material.uniforms.uTime.value = t; });
+      composer.render();
+
+      if (frame % 2 === 0 && manualShowLabels && !introActive) {
+        const active = selected !== -1 ? selected : hovered;
+        const nbs = active !== -1 ? adjacency.get(active) : null;
+        const list = [];
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          if (n.birthTime > timeline) continue;
+          const isF = i === active, isN = nbs && nbs.has(i), isH = n.importance >= 0.7;
+          if (!isF && !isN && (active !== -1 || !isH)) continue;
+          tmpV.set(n.x, n.y, n.z).project(camera);
+          if (tmpV.z < -1 || tmpV.z > 1) continue;
+          list.push({
+            text: n.name, x: (tmpV.x*0.5+0.5)*window.innerWidth, y: (-tmpV.y*0.5+0.5)*window.innerHeight,
+            isF, isH, color: getNodeHex(n), prio: isF ? 999 : (isN ? 500 : 200 + n.importance * 100)
+          });
+        }
+        list.sort((a, b) => b.prio - a.prio);
+        pool.forEach((el, idx) => {
+          if (idx < list.length) {
+            const it = list[idx];
+            el.style.display = "block";
+            el.style.transform = `translate3d(${it.x.toFixed(1)}px, ${(it.y-16).toFixed(1)}px, 0) translate(-50%,-100%)`;
+            el.textContent = it.text;
+            el.style.borderColor = `${it.color}88`;
+            el.className = "star-label" + (it.isF ? " focused" : (it.isH ? " hub" : ""));
+          } else el.style.display = "none";
+        });
+      }
+    }
+    startBigBangIntro();
+    animate();
+  </script>
+</body>
+</html>
