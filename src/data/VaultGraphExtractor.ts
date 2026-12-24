@@ -177,7 +177,8 @@ export async function extractVaultGraph(
     const idx = nodes.length;
     pathToIndex.set(file.path, idx);
 
-    const birthTime = (file.stat.ctime - minCtime) / ctimeSpan;
+    const rawBirth = (file.stat.ctime - minCtime) / ctimeSpan;
+    const birthTime = Math.min(0.97, Math.max(0, rawBirth * 0.97));
     const recency = (file.stat.mtime - minMtime) / mtimeSpan;
     const phase = hashString(file.path);
 

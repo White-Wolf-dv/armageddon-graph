@@ -1,4 +1,4 @@
-import { ItemView, TFile, WorkspaceLeaf, debounce, setIcon } from "obsidian";
+import { ItemView, TAbstractFile, TFile, WorkspaceLeaf, debounce, setIcon } from "obsidian";
 import type GalaxyGraphPlugin from "../main";
 import { GalaxyEngine } from "../scene/GalaxyEngine";
 import { extractVaultGraph } from "../data/VaultGraphExtractor";
@@ -47,7 +47,7 @@ export class GalaxyView extends ItemView {
     () => {
       void this.rebuildGraphData();
     },
-    1200,
+    500,
     true
   );
 
@@ -95,6 +95,22 @@ export class GalaxyView extends ItemView {
         this.debouncedRefresh();
       })
     );
+
+    let isLayoutReady = false;
+    this.app.workspace.onLayoutReady(() => {
+      isLayoutReady = true;
+    });
+
+    const onVaultFileChange = (file: TAbstractFile) => {
+      if (!isLayoutReady) return;
+      if (file instanceof TFile && file.extension === "md") {
+        this.debouncedRefresh();
+      }
+    };
+
+    this.registerEvent(this.app.vault.on("create", onVaultFileChange));
+    this.registerEvent(this.app.vault.on("delete", onVaultFileChange));
+    this.registerEvent(this.app.vault.on("rename", onVaultFileChange));
 
     this.registerDomEvent(window, "keydown", (e: KeyboardEvent) => {
       if (!this.containerEl.isShown()) return;
@@ -616,6 +632,7 @@ export class GalaxyView extends ItemView {
   }
 
   async onClose(): Promise<void> {
+    this.debouncedRefresh.cancel();
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     this.engine?.dispose();

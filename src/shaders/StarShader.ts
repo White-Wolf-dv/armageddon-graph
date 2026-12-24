@@ -29,8 +29,9 @@ export const SPHERE_STAR_VERTEX_SHADER = /* glsl */ `
     vColor = aColor;
     vFocus = aFocus;
 
+    float isPresent = step(0.999, uTimeline);
     float age = uTimeline - aBirthTime;
-    if (age < 0.0) {
+    if (age < 0.0 && isPresent < 0.5) {
       vAlpha = 0.0;
       vEnergy = 0.0;
       vSynapseFire = 0.0;
@@ -40,8 +41,8 @@ export const SPHERE_STAR_VERTEX_SHADER = /* glsl */ `
       return;
     }
 
-    float birthScale = smoothstep(0.0, 0.022, age);
-    float supernova = exp(-age * 38.0) * step(age, 0.14) * (1.0 - step(0.999, uTimeline));
+    float birthScale = mix(smoothstep(0.0, 0.022, age), 1.0, isPresent);
+    float supernova = exp(-max(0.0, age) * 38.0) * step(age, 0.14) * (1.0 - isPresent);
 
     float pulse = 0.92 + 0.08 * sin(uTime * (1.2 + aPhase * 1.7) + aPhase * 6.28318);
 
@@ -147,16 +148,17 @@ export const HALO_VERTEX_SHADER = /* glsl */ `
   void main() {
     vColor = aColor;
 
+    float isPresent = step(0.999, uTimeline);
     float age = uTimeline - aBirthTime;
-    if (age < 0.0) {
+    if (age < 0.0 && isPresent < 0.5) {
       vAlpha = 0.0;
       gl_PointSize = 0.0;
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       return;
     }
 
-    float birthIn = smoothstep(0.0, 0.025, age);
-    float supernova = exp(-age * 38.0) * step(age, 0.14) * (1.0 - step(0.999, uTimeline));
+    float birthIn = mix(smoothstep(0.0, 0.025, age), 1.0, isPresent);
+    float supernova = exp(-max(0.0, age) * 38.0) * step(age, 0.14) * (1.0 - isPresent);
     float twinkle = 0.88 + 0.12 * sin(uTime * (1.1 + aPhase * 1.6) + aPhase * 6.28318);
     float focusAlpha = mix(1.0, aFocus > 0.5 ? 1.0 : 0.10, uHasFocus);
     float focusScale = aFocus > 1.5 ? 1.45 : (aFocus > 0.5 ? 1.15 : mix(1.0, 0.7, uHasFocus));

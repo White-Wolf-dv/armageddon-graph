@@ -18,7 +18,8 @@ export const EDGE_VERTEX_SHADER = /* glsl */ `
     vProgress = aProgress;
     vHighlight = aHighlight;
     vSeed = aSeed;
-    vVisible = smoothstep(aBirthTime, aBirthTime + 0.025, uTimeline);
+    float isPresent = step(0.999, uTimeline);
+    vVisible = mix(smoothstep(aBirthTime, aBirthTime + 0.025, uTimeline), 1.0, isPresent);
 
     // Smoothly morph straight galactic lines into curved organic nerve axons
     float arc = 4.0 * aProgress * (1.0 - aProgress);

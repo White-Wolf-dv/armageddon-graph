@@ -555,6 +555,8 @@ export class GalaxyEngine {
     this.data = data;
     this.selectedIndex = -1;
     this.hoveredIndex = -1;
+    this.isTimelinePlaying = false;
+    this.timeline = 1.0;
 
     this.simulation = new GalaxySimulation(data, {
       layoutMode: this.settings.layoutMode,
