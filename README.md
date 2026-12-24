@@ -103,7 +103,8 @@ Want to test the shaders before installing? Clone the repo and open `demo/previe
 ## 🛠️ Building from Source
 
 ```bash
-git clone [https://github.com/White-Wolf-dv/armageddon-graph.git](https://github.com/White-Wolf-dv/armageddon-graph.git)
+git clone https://github.com/White-Wolf-dv/armageddon-graph.git
 cd armageddon-graph
 npm install
 npm run build
+```

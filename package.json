@@ -1,6 +1,6 @@
 {
   "name": "armageddon-graph",
-  "version": "1.0.1",
+  "version": "1.4.1",
   "description": "Armageddon Graph \u2014 Cinematic 3D Galactic & Neural Network Graph plugin for Obsidian",
   "main": "main.js",
   "scripts": {
