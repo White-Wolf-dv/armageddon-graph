@@ -2,7 +2,7 @@
 
 # 🌌 Armageddon Graph
 
-**Transform your Obsidian Vault into a living 3D Galaxy — or morph it into a Bio-Luminescent Neural Network with a single keystroke.**
+**Transform your Obsidian Vault into a living 3D Galaxy — or morph it into a Bio-Luminescent Neural Network with a single keystroke..**
 
 [![GitHub Release](https://img.shields.io/github/v/release/White-Wolf-dv/armageddon-graph?style=for-the-badge&color=6c8cff&labelColor=0b1021)](https://github.com/White-Wolf-dv/armageddon-graph/releases)
 [![Obsidian Min Version](https://img.shields.io/badge/Obsidian-1.7.2+-7c5cff?style=for-the-badge&logo=obsidian&logoColor=white&labelColor=0b1021)](https://obsidian.md)
